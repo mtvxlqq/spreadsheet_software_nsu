@@ -955,9 +955,9 @@ std::runtime_error
 
 ### Новая функция в формулах
 
-1. Класс-наследник `Function` в `core/src/builtins/`: `name()` и `call(args, context)`. Аргументы приходят невычисленными, их считают через `context.evaluate` (одно значение) или `context.evaluate_flat` (диапазон разворачивается). Ошибки возвращаются значением.
+1. Класс-наследник `Function` в `ss_core/src/builtins/`: `name()` и `call(args, context)`. Аргументы приходят невычисленными, их считают через `context.evaluate` (одно значение) или `context.evaluate_flat` (диапазон разворачивается). Ошибки возвращаются значением.
 2. Строка в `register_builtins`: `registry.add("ROUND", [] { return std::make_shared<RoundFunction>(); });`
-3. Два файла в `core/CMakeLists.txt`.
+3. Два файла в `ss_core/CMakeLists.txt`.
 
 Парсер и `Evaluator` не меняются: парсер спрашивает имя у `FunctionProvider`.
 
@@ -971,7 +971,7 @@ std::runtime_error
 
 ### Новый формат файла
 
-1. Класс-наследник `FileReader` и/или `FileWriter` в `core/src/io/`: `name()`, `extensions()` и `load(in, sink)` либо `save(out, source)`. Если формат не хранит формулы, `keeps_formulas()` возвращает `false`, тогда в него можно только экспортировать.
+1. Класс-наследник `FileReader` и/или `FileWriter` в `ss_core/src/io/`: `name()`, `extensions()` и `load(in, sink)` либо `save(out, source)`. Если формат не хранит формулы, `keeps_formulas()` возвращает `false`, тогда в него можно только экспортировать.
 2. Строка в `register_formats`: `registry.add_writer(std::make_shared<const TsvWriter>());`
 
 Формат выбирается по расширению файла. Команды `:e`, `:w`, `:import` и `:export` не меняются.
@@ -1067,36 +1067,36 @@ std::runtime_error
 
 Пока я писал код, часть решений из первой версии этого документа пришлось поменять.
 
-| Было | Стало | Почему |
-|---|---|---|
-| `FileFormat { load; save }` | `FileReader` и `FileWriter` | CSV на первом этапе только читается, иначе `save` был бы заглушкой (LSP, ISP) |
-| `load(istream, Spreadsheet)` | `load(istream, CellSink&)`, `save(ostream, const CellSource&)` | формату не нужна вся таблица (ISP) |
-| `Parser` зависит от `FunctionRegistry` | от интерфейса `FunctionProvider` | парсер можно тестировать с подделкой (DIP) |
-| `FunctionRegistry::withBuiltins()` | свободная `register_builtins(FunctionRegistry&)` | реестр не должен знать конкретные функции (OCP) |
-| узел владеет `unique_ptr<Function>` | `shared_ptr<const Function>` | функции без состояния, а `clone()` должен копировать узел без реестра |
-| `EvalContext { valueAt, evaluate }` | плюс `evaluate_flat` | `SUM(A1:A3, 5)` разворачивает диапазон без `dynamic_cast` |
-| `Spreadsheet` реализует `EvalContext` | внутренний `SheetEvalContext` | `evaluate` не нужен в публичном API таблицы (ISP, SRP) |
-| нет | `CellInputParser`, `Recalculator` | вынесены из `Spreadsheet` (SRP) |
-| `affectedInOrder` и `cycleThrough` | один `plan(changed)` с `order` и `cyclic` | один обход графа вместо двух |
-| `Action::execute(Session)` | `execute(Session&, span<const string> args)` | командам `:w файл`, `:e файл` нужны аргументы |
-| `EditCommand` только на этапе 2 | с самого начала, через `SetCellCommand` | все правки сразу шли через команды, и для отмены понадобились только `UndoStack` и два действия (OCP) |
-| `Session` подписана на `Spreadsheet` | не подписана | все изменения документа и так идут через `Session` |
-| `Keymap::load(path)` | `load(path, known_actions)` | неизвестное действие в конфиге видно сразу, с номером строки |
-| нет | `MainThreadDispatcher`, `SessionView`, `CellPresenter`, `LineEditor` | `ss_app` не зависит от FTXUI (DIP), в TUI не остаётся логики |
-| `CellStyle` в `Cell` | отдельная `StyleTable` в `Spreadsheet` | у пустой ячейки тоже бывает стиль, а пересчёту и графу он не нужен |
-| `spreadsheet` одной целью | библиотека `ss_tui` и маленький `spreadsheet` | иначе код интерфейса нечем подключить к тестам |
-| `screen.Post` | `App::Post` | в FTXUI 7 `ScreenInteractive` переименован в `App` |
-| перерисовка сама после `Post` | `on_session_changed` отправляет `Event::Custom` | `Post` с функцией не обновляет кадр |
-| интерфейс знает только `mode_name()` | ещё `edits_cell`, `shows_help`, `uses_command_line` | иначе пришлось бы сравнивать имена режимов |
-| отмена через обратные операции | `DocumentEdit` и `inverse()` | удаление строки нельзя вернуть без сохранённого содержимого |
-| каждая команда пишет `apply` и `revert` | `PlannedCommand` с одним `plan` | порядок «посчитать, применить, запомнить» у всех одинаковый |
-| формат чисел передаётся в `render_screen` | формат записан в стиле ячейки, создаёт его `NumberFormatRegistry` | у каждой ячейки свой формат, и он сохраняется в файл |
-| `Align` в `ss_app` | `Align` в `ss_core`, добавлен `Center` | выравнивание это часть стиля, а стиль часть документа |
-| `CellPresenter::text` и `align` | один `present`, возвращает `CellView` | интерфейсу нужен ещё признак числа: решётки зависят от него, а не от выравнивания |
-| число читается прямо в `CellInputParser` | `ValueParser` и `ValueParserRegistry` | дата и любой новый тип добавляются без правки `CellInputParser` (OCP) |
-| `Evaluator` считает только числа | сначала спрашивает `Value::plus` и `minus` | дата минус дата без проверки типов в `Evaluator` |
-| ссылка за листом считается в `#REF!` | ещё узел `ErrorLit` | у ссылки на удалённую ячейку адреса уже нет, а формула должна сохраняться в файл |
-| `Viewport` считает столбцы штуками | знает ширину сетки в позициях | столбцы стали разной ширины |
-| файл `SST 1` | `SST 2` со строками `!style` и `!width`, `SST 1` по-прежнему читается | оформление должно переживать сохранение |
-| CSV только читается | ещё `CsvWriter` и `FileWriter::keeps_formulas()` | экспорт значений; сохранить документ в CSV нельзя, формулы пропали бы |
-| справка помещается в окно | листается стрелками | действий стало больше, чем строк в окне 80×24 |
+| Было                                      | Стало                                                                 | Почему                                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `FileFormat { load; save }`               | `FileReader` и `FileWriter`                                           | CSV на первом этапе только читается, иначе `save` был бы заглушкой (LSP, ISP)                         |
+| `load(istream, Spreadsheet)`              | `load(istream, CellSink&)`, `save(ostream, const CellSource&)`        | формату не нужна вся таблица (ISP)                                                                    |
+| `Parser` зависит от `FunctionRegistry`    | от интерфейса `FunctionProvider`                                      | парсер можно тестировать с подделкой (DIP)                                                            |
+| `FunctionRegistry::withBuiltins()`        | свободная `register_builtins(FunctionRegistry&)`                      | реестр не должен знать конкретные функции (OCP)                                                       |
+| узел владеет `unique_ptr<Function>`       | `shared_ptr<const Function>`                                          | функции без состояния, а `clone()` должен копировать узел без реестра                                 |
+| `EvalContext { valueAt, evaluate }`       | плюс `evaluate_flat`                                                  | `SUM(A1:A3, 5)` разворачивает диапазон без `dynamic_cast`                                             |
+| `Spreadsheet` реализует `EvalContext`     | внутренний `SheetEvalContext`                                         | `evaluate` не нужен в публичном API таблицы (ISP, SRP)                                                |
+| нет                                       | `CellInputParser`, `Recalculator`                                     | вынесены из `Spreadsheet` (SRP)                                                                       |
+| `affectedInOrder` и `cycleThrough`        | один `plan(changed)` с `order` и `cyclic`                             | один обход графа вместо двух                                                                          |
+| `Action::execute(Session)`                | `execute(Session&, span<const string> args)`                          | командам `:w файл`, `:e файл` нужны аргументы                                                         |
+| `EditCommand` только на этапе 2           | с самого начала, через `SetCellCommand`                               | все правки сразу шли через команды, и для отмены понадобились только `UndoStack` и два действия (OCP) |
+| `Session` подписана на `Spreadsheet`      | не подписана                                                          | все изменения документа и так идут через `Session`                                                    |
+| `Keymap::load(path)`                      | `load(path, known_actions)`                                           | неизвестное действие в конфиге видно сразу, с номером строки                                          |
+| нет                                       | `MainThreadDispatcher`, `SessionView`, `CellPresenter`, `LineEditor`  | `ss_app` не зависит от FTXUI (DIP), в TUI не остаётся логики                                          |
+| `CellStyle` в `Cell`                      | отдельная `StyleTable` в `Spreadsheet`                                | у пустой ячейки тоже бывает стиль, а пересчёту и графу он не нужен                                    |
+| `spreadsheet` одной целью                 | библиотека `ss_tui` и маленький `spreadsheet`                         | иначе код интерфейса нечем подключить к тестам                                                        |
+| `screen.Post`                             | `App::Post`                                                           | в FTXUI 7 `ScreenInteractive` переименован в `App`                                                    |
+| перерисовка сама после `Post`             | `on_session_changed` отправляет `Event::Custom`                       | `Post` с функцией не обновляет кадр                                                                   |
+| интерфейс знает только `mode_name()`      | ещё `edits_cell`, `shows_help`, `uses_command_line`                   | иначе пришлось бы сравнивать имена режимов                                                            |
+| отмена через обратные операции            | `DocumentEdit` и `inverse()`                                          | удаление строки нельзя вернуть без сохранённого содержимого                                           |
+| каждая команда пишет `apply` и `revert`   | `PlannedCommand` с одним `plan`                                       | порядок «посчитать, применить, запомнить» у всех одинаковый                                           |
+| формат чисел передаётся в `render_screen` | формат записан в стиле ячейки, создаёт его `NumberFormatRegistry`     | у каждой ячейки свой формат, и он сохраняется в файл                                                  |
+| `Align` в `ss_app`                        | `Align` в `ss_core`, добавлен `Center`                                | выравнивание это часть стиля, а стиль часть документа                                                 |
+| `CellPresenter::text` и `align`           | один `present`, возвращает `CellView`                                 | интерфейсу нужен ещё признак числа: решётки зависят от него, а не от выравнивания                     |
+| число читается прямо в `CellInputParser`  | `ValueParser` и `ValueParserRegistry`                                 | дата и любой новый тип добавляются без правки `CellInputParser` (OCP)                                 |
+| `Evaluator` считает только числа          | сначала спрашивает `Value::plus` и `minus`                            | дата минус дата без проверки типов в `Evaluator`                                                      |
+| ссылка за листом считается в `#REF!`      | ещё узел `ErrorLit`                                                   | у ссылки на удалённую ячейку адреса уже нет, а формула должна сохраняться в файл                      |
+| `Viewport` считает столбцы штуками        | знает ширину сетки в позициях                                         | столбцы стали разной ширины                                                                           |
+| файл `SST 1`                              | `SST 2` со строками `!style` и `!width`, `SST 1` по-прежнему читается | оформление должно переживать сохранение                                                               |
+| CSV только читается                       | ещё `CsvWriter` и `FileWriter::keeps_formulas()`                      | экспорт значений; сохранить документ в CSV нельзя, формулы пропали бы                                 |
+| справка помещается в окно                 | листается стрелками                                                   | действий стало больше, чем строк в окне 80×24                                                         |

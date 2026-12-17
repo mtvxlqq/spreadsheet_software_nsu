@@ -27,7 +27,7 @@ protected:
     NumberFormatRegistry formats;
 };
 
-}  // namespace
+}
 
 TEST(FixedFormatTest, RoundsToGivenDigits) {
     EXPECT_EQ(FixedFormat(2).format(3.14159), "3.14");
@@ -36,7 +36,6 @@ TEST(FixedFormatTest, RoundsToGivenDigits) {
     EXPECT_EQ(FixedFormat(4).format(1), "1.0000");
 }
 
-// половина округляется от нуля, а не к чётному
 TEST(FixedFormatTest, HalfIsRoundedAwayFromZero) {
     EXPECT_EQ(FixedFormat(0).format(2.5), "3");
     EXPECT_EQ(FixedFormat(0).format(3.5), "4");
@@ -56,7 +55,6 @@ TEST(FixedFormatTest, ZeroAndNegativeNumbers) {
     EXPECT_EQ(FixedFormat(1).format(-12.34), "-12.3");
 }
 
-// -0.001 округляется до нуля, и минус перед ним только путал бы
 TEST(FixedFormatTest, RoundedToZeroHasNoMinus) {
     EXPECT_EQ(FixedFormat(2).format(-0.001), "0.00");
     EXPECT_EQ(FixedFormat(0).format(-0.4), "0");
@@ -83,7 +81,6 @@ TEST_F(NumberFormatRegistryTest, EmptySpecIsGeneral) {
     EXPECT_EQ(shown("", 1.0 / 3), "0.3333333333");
 }
 
-// неизвестный формат не ошибка: число просто показывается как обычно
 TEST_F(NumberFormatRegistryTest, UnknownOrBrokenSpecIsGeneral) {
     EXPECT_EQ(shown("money:2", 0.5), "0.5");
     EXPECT_EQ(shown("fixed", 0.5), "0.5");

@@ -39,7 +39,6 @@ Date day(int year, int month, int number) {
     return date_from_parts(year, month, number).value();
 }
 
-// "2024-03-15" для даты и "нет" для nullopt, так сравнивать нагляднее
 std::string parsed(std::string_view text) {
     const std::optional<Date> date = parse_date(text);
     return date ? format_date(*date) : "нет";
@@ -60,7 +59,6 @@ protected:
         return sheet.value(at(address))->to_text();
     }
 
-    // результат формулы, которую кладём в Z1
     std::string eval(std::string_view formula) {
         set("Z1", formula);
         return shown("Z1");
@@ -75,7 +73,7 @@ protected:
     Spreadsheet sheet{functions, value_parsers};
 };
 
-}  // namespace
+}
 
 TEST(DateParsing, IsoFormat) {
     EXPECT_EQ(parsed("2024-03-15"), "2024-03-15");
@@ -94,7 +92,6 @@ TEST(DateParsing, DottedFormat) {
 TEST(DateParsing, LeapYears) {
     EXPECT_EQ(parsed("29.02.2024"), "2024-02-29");
     EXPECT_EQ(parsed("29.02.2023"), "нет");
-    // вековой год високосный, только если делится на 400
     EXPECT_EQ(parsed("29.02.2000"), "2000-02-29");
     EXPECT_EQ(parsed("29.02.1900"), "нет");
 }
@@ -160,7 +157,6 @@ TEST(DateShift, StopsAtYearLimits) {
     EXPECT_FALSE(shift_date(day(9999, 12, 31), 1).has_value());
     EXPECT_TRUE(shift_date(day(1, 1, 2), -1).has_value());
     EXPECT_FALSE(shift_date(day(1, 1, 1), -1).has_value());
-    // огромные числа не должны переполнить счёт
     EXPECT_FALSE(shift_date(day(2024, 1, 1), 9'000'000'000'000'000'000LL).has_value());
     EXPECT_FALSE(shift_date(day(2024, 1, 1), -9'000'000'000'000'000'000LL).has_value());
 }
@@ -172,7 +168,6 @@ TEST(DateValueTest, TextNumberAndDisplay) {
     EXPECT_EQ(value->as_number(), 19797.0);
     EXPECT_FALSE(value->is_error());
     EXPECT_FALSE(value->is_empty());
-    // формат чисел на дату не действует
     EXPECT_EQ(value->display(ss::core::FixedFormat(2)), "2024-03-15");
     EXPECT_EQ(value->display(ss::core::PercentFormat(0)), "2024-03-15");
 }
@@ -190,10 +185,8 @@ TEST(DateValueTest, ComparesWithDatesAndEmpty) {
     EXPECT_EQ(early->compare(*late), std::partial_ordering::less);
     EXPECT_EQ(late->compare(*early), std::partial_ordering::greater);
     EXPECT_EQ(early->compare(*make_date(day(2024, 1, 1))), std::partial_ordering::equivalent);
-    // пустая ячейка раньше любой даты, с какой стороны ни сравнивай
     EXPECT_EQ(early->compare(*ss::core::empty_value()), std::partial_ordering::greater);
     EXPECT_EQ(ss::core::empty_value()->compare(*early), std::partial_ordering::less);
-    // а с числом и строкой дату не сравнить
     EXPECT_EQ(early->compare(*ss::core::make_number(5)), std::nullopt);
     EXPECT_EQ(ss::core::make_number(5)->compare(*early), std::nullopt);
     EXPECT_EQ(early->compare(*ss::core::make_string("2024-01-01")), std::nullopt);
@@ -207,7 +200,6 @@ TEST_F(DateTest, InputInBothFormatsBecomesDate) {
     EXPECT_TRUE(is_date("A1"));
     EXPECT_TRUE(is_date("A2"));
     EXPECT_EQ(shown("A1"), "2024-03-15");
-    // показываем всегда в одном виде, а в raw остаётся то, что ввели
     EXPECT_EQ(shown("A2"), "2024-03-15");
     EXPECT_EQ(sheet.raw(at("A2")), "15.03.2024");
     EXPECT_EQ(shown("A3"), "2024-03-05");
@@ -246,7 +238,6 @@ TEST_F(DateTest, DifferenceOfDatesIsNumberOfDays) {
     EXPECT_FALSE(is_date("C1"));
     EXPECT_EQ(eval("=B1-A1"), "-14");
     EXPECT_EQ(eval("=A1-A1"), "0");
-    // через високосный февраль и через год
     set("A2", "01.03.2024");
     set("B2", "01.02.2024");
     EXPECT_EQ(eval("=A2-B2"), "29");
@@ -268,7 +259,6 @@ TEST_F(DateTest, DatePlusNumberIsDate) {
     set("B1", "=A1+1");
     EXPECT_TRUE(is_date("B1"));
     EXPECT_EQ(shown("B1"), "2024-02-01");
-    // число слева тоже можно
     EXPECT_EQ(eval("=30+A1"), "2024-03-01");
     EXPECT_EQ(eval("=A1+366"), "2025-01-31");
     EXPECT_EQ(eval("=A1+0"), "2024-01-31");
@@ -333,11 +323,9 @@ TEST_F(DateTest, OutOfYearRangeIsValueError) {
     EXPECT_EQ(eval("=A1-1"), "9999-12-30");
     EXPECT_EQ(eval("=A2+1e300"), "#VALUE!");
     EXPECT_EQ(eval("=A2-1e300"), "#VALUE!");
-    // а разность крайних дат обычное число
     EXPECT_EQ(eval("=A1-A2"), "3652058");
 }
 
-// в остальных операциях дата ведёт себя как число дней
 TEST_F(DateTest, OtherOperationsUseNumberOfDays) {
     set("A1", "1970-01-11");
     EXPECT_EQ(eval("=A1*2"), "20");
@@ -367,7 +355,6 @@ TEST_F(DateTest, DateIsComparedWithEmptyButNotWithNumber) {
     EXPECT_EQ(eval("=A1=\"2024-03-15\""), "#VALUE!");
 }
 
-// функции работают без правок: для них дата это число дней
 TEST_F(DateTest, AggregateFunctionsSeeDaysAsNumbers) {
     set("A1", "1970-01-02");
     set("A2", "1970-01-04");
@@ -376,7 +363,6 @@ TEST_F(DateTest, AggregateFunctionsSeeDaysAsNumbers) {
     EXPECT_EQ(eval("=MIN(A1:A3)"), "1");
     EXPECT_EQ(eval("=MAX(A1:A3)"), "10");
     EXPECT_EQ(eval("=AVERAGE(A1:A2)"), "2");
-    // самую позднюю дату можно получить обратно как дату
     EXPECT_EQ(eval("=DATE(1970,1,1)+MAX(A1:A3)"), "1970-01-11");
 }
 
@@ -442,7 +428,6 @@ TEST(ValueParserRegistryTest, BuiltinsReadNumbersAndDates) {
     EXPECT_EQ(registry.parse("31.02.2024"), nullptr);
 }
 
-// без реестра таблица понимает только формулы и текст
 TEST(ValueParserRegistryTest, SheetWithoutParsersKeepsEverythingAsText) {
     ss::core::FunctionRegistry functions;
     const ss::core::ValueParserRegistry nothing;
@@ -456,7 +441,6 @@ TEST(ValueParserRegistryTest, SheetWithoutParsersKeepsEverythingAsText) {
 
 namespace {
 
-// узнаёт всё, что начинается с #, и говорит, что это число 7
 class SevenParser final : public ss::core::ValueParser {
 public:
     ValuePtr parse(std::string_view text) const override {
@@ -464,7 +448,7 @@ public:
     }
 };
 
-}  // namespace
+}
 
 TEST(ValueParserRegistryTest, FirstParserThatKnowsWins) {
     ss::core::ValueParserRegistry registry;

@@ -52,7 +52,7 @@ std::vector<std::pair<Event, std::string>> named_events() {
     };
 }
 
-}  // namespace
+}
 
 TEST(KeyNamesTest, NamedKeys) {
     for (const auto& [event, name] : named_events()) {
@@ -67,7 +67,6 @@ TEST(KeyNamesTest, CtrlLetters) {
     EXPECT_EQ(key_name(Event::CtrlZ), "ctrl+z");
 }
 
-// у них те же байты, что у Tab и Enter
 TEST(KeyNamesTest, TabAndEnterWinOverCtrlLetters) {
     EXPECT_EQ(key_name(Event::CtrlI), "tab");
     EXPECT_EQ(key_name(Event::CtrlJ), "enter");
@@ -101,7 +100,6 @@ TEST(KeyNamesTest, MouseIsNotAKey) {
     EXPECT_EQ(key_name(Event::Mouse("\x1B[<0;1;1M", ftxui::Mouse{})), std::nullopt);
 }
 
-// такой ответ на запрос о курсоре приходит при запуске в tmux
 TEST(KeyNamesTest, TerminalReplyIsNotAKey) {
     EXPECT_EQ(key_name(Event::Special("\x1BP1$r q0 q\x1B\\")), std::nullopt);
 }
@@ -110,7 +108,6 @@ TEST(KeyNamesTest, AltIsNotAKey) {
     EXPECT_EQ(key_name(Event::AltA), std::nullopt);
 }
 
-// имена должны понимать и Keymap, и его конфиг
 TEST(KeyNamesTest, EveryNamePassesNormalizeKey) {
     for (const auto& [event, name] : named_events()) {
         EXPECT_EQ(ss::app::Keymap::normalize_key(*key_name(event)), name);

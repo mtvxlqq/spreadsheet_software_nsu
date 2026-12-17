@@ -56,7 +56,6 @@ protected:
         sheet.set_input(at(address), raw);
     }
 
-    // что CsvWriter запишет для текущего листа
     std::string exported() const {
         std::ostringstream out;
         ss::core::CsvWriter().save(out, sheet);
@@ -69,7 +68,7 @@ protected:
     CsvReader reader;
 };
 
-}  // namespace
+}
 
 TEST_F(CsvTest, PlainFile) {
     load_file("plain.csv");
@@ -85,7 +84,6 @@ TEST_F(CsvTest, QuotesAndEscapedQuotes) {
     EXPECT_EQ(shown("A1"), "a, b");
     EXPECT_EQ(shown("B1"), "say \"hi\"");
     EXPECT_EQ(shown("C1"), "plain");
-    // "" это пустое поле, ячейки нет
     EXPECT_EQ(sheet.raw(at("A2")), "");
 }
 
@@ -103,7 +101,6 @@ TEST_F(CsvTest, ApostropheIsKept) {
 TEST_F(CsvTest, LineBreakInsideQuotes) {
     load_file("multiline.csv");
     EXPECT_EQ(shown("B2"), "first line\nsecond line");
-    // запись из двух строк файла всё равно одна строка таблицы
     EXPECT_EQ(shown("A3"), "2");
     EXPECT_EQ(shown("B3"), "short");
 }
@@ -194,7 +191,6 @@ TEST_F(CsvTest, ExportQuotesSpecialCharacters) {
 TEST_F(CsvTest, ExportStartsAtA1AndKeepsEmptyCells) {
     set("B2", "x");
     set("D3", "y");
-    // три строки по четыре поля, пустые ячейки это пустые поля
     EXPECT_EQ(exported(), ",,,\r\n,x,,\r\n,,,y\r\n");
 }
 
@@ -206,7 +202,6 @@ TEST_F(CsvTest, ExportWritesDatesAndFullPrecision) {
     set("A1", "15.03.2024");
     set("B1", "=A1+1");
     set("C1", "=1/3");
-    // оформление в CSV не попадает, число пишется как есть
     sheet.set_style(at("C1"), {.format = "fixed:2", .align = std::nullopt});
     EXPECT_EQ(exported(), "2024-03-15,2024-03-16,0.3333333333\r\n");
 }
@@ -229,10 +224,8 @@ TEST_F(CsvTest, ExportedFileImportsBackWithSameValues) {
             << address.to_string();
     });
     EXPECT_EQ(loaded.used_range(), sheet.used_range());
-    // формул в файле не было, только их результаты
     EXPECT_EQ(loaded.raw(at("B1")), "6");
     EXPECT_TRUE(loaded.value(at("C1"))->as_date().has_value());
-    // текст, похожий на формулу, формулой не стал
     EXPECT_EQ(loaded.formula_text(at("D3")), "");
 }
 

@@ -1,7 +1,5 @@
-# Проверка слоёв: core и app не должны зависеть от FTXUI.
-# Смотрим и на библиотеки (вместе с транзитивными), и на #include в исходниках.
+# Проверяем, что ядро и логика приложения не используют FTXUI, даже через другие библиотеки.
 
-# собирает все библиотеки цели, включая транзитивные
 function(_ss_collect_link_libraries target out_var)
     set(visited ${${out_var}})
     if(target IN_LIST visited)
@@ -34,7 +32,6 @@ function(_ss_check_no_tui_includes target)
     endforeach()
 endfunction()
 
-# вызывать после объявления всех целей; тех, что ещё не созданы, пропускаем
 function(ss_check_layering)
     foreach(target IN LISTS ARGN)
         if(NOT TARGET ${target})

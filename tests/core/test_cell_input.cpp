@@ -33,7 +33,7 @@ protected:
     CellInputParser parser{functions, value_parsers};
 };
 
-}  // namespace
+}
 
 TEST_F(CellInput, EmptyInputClearsCell) {
     EXPECT_FALSE(parse("").has_value());
@@ -53,7 +53,6 @@ TEST_F(CellInput, ReadsNumbers) {
     }
 }
 
-// решили так: пробелы по краям обрезаются, и в raw тоже
 TEST_F(CellInput, TrimsSpaces) {
     const std::optional<Cell> number = parse(" 12 ");
     ASSERT_TRUE(number.has_value());
@@ -91,7 +90,6 @@ TEST_F(CellInput, ReadsFormula) {
     ASSERT_NE(cell->formula, nullptr);
     EXPECT_EQ(ss::core::FormulaPrinter::print(*cell->formula), "=A1+1");
     EXPECT_EQ(cell->raw, "=a1 + 1");
-    // посчитает потом Recalculator
     EXPECT_TRUE(cell->value->is_empty());
 }
 

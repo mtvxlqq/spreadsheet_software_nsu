@@ -21,7 +21,7 @@ protected:
     }
 };
 
-}  // namespace
+}
 
 TEST_F(WidthTest, KeysMakeColumnWiderAndNarrower) {
     go("B1");
@@ -86,7 +86,6 @@ TEST_F(WidthTest, BadArgumentsAreReported) {
     EXPECT_FALSE(session.dirty());
 }
 
-// ширина это оформление: значения и формулы от неё не зависят
 TEST_F(WidthTest, WidthDoesNotTouchCells) {
     input("A1", "5");
     input("A2", "=A1*2");
@@ -102,7 +101,6 @@ TEST_F(WidthTest, CommandSetsSeveralColumnsAtOnce) {
     EXPECT_EQ(width(1), 7);
     EXPECT_EQ(width(3), 7);
     EXPECT_EQ(width(4), 10);
-    // отменяется одним шагом
     EXPECT_TRUE(session.undo());
     EXPECT_TRUE(session.document().column_widths().custom().empty());
     EXPECT_FALSE(session.undo());
@@ -115,7 +113,6 @@ TEST_F(WidthTest, BrokenCommandChangesNothing) {
     EXPECT_FALSE(session.undo());
 }
 
-// после смены ширины курсор должен остаться на экране
 TEST_F(WidthTest, CursorStaysVisibleWhenColumnGrows) {
     session.resize(20, 50);
     go("E1");
@@ -126,7 +123,6 @@ TEST_F(WidthTest, CursorStaysVisibleWhenColumnGrows) {
     go("E1");
     EXPECT_TRUE(session.viewport().contains(at("E1"), widths));
 
-    // а теперь шире становится сам столбец под курсором у правого края
     session.set_cursor(at("A1"));
     command("width 30");
     go("B1");

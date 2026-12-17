@@ -22,7 +22,7 @@ protected:
     }
 };
 
-}  // namespace
+}
 
 TEST_F(ErrorLiteralTest, EvaluatesToRefError) {
     EXPECT_EQ(eval("=#REF!"), "#REF!");

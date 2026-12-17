@@ -23,8 +23,6 @@ using ss::core::CellAddress;
 
 namespace {
 
-// Склеиваем разбор ввода, граф, лист и пересчёт так же, как это потом
-// сделает Spreadsheet, только без строгой гарантии и наблюдателей.
 class Recalc : public ::testing::Test, public ss::core::EvalContext {
 protected:
     Recalc() {
@@ -32,7 +30,6 @@ protected:
         ss::core::register_value_parsers(value_parsers);
     }
 
-    // возвращает адреса, которые пересчитались, в виде "A1 B1 C1"
     std::string input(std::string_view address_text, std::string_view raw) {
         const CellAddress address = CellAddress::parse(address_text);
         std::optional<ss::core::Cell> cell = parser.parse(raw);
@@ -79,7 +76,7 @@ protected:
     ss::core::DependencyGraph graph;
 };
 
-}  // namespace
+}
 
 TEST_F(Recalc, ChainFollowsChange) {
     input("A1", "1");

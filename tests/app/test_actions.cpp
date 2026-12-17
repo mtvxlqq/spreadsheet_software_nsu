@@ -47,7 +47,6 @@ void write_file(const fs::path& path, std::string_view text) {
     out << text;
 }
 
-// по клавише на символ UTF-8, а не на байт
 std::vector<std::string> keys_of(std::string_view text) {
     std::vector<std::string> keys;
     for (const char c : text) {
@@ -70,7 +69,6 @@ protected:
         ss::core::register_number_formats(number_formats);
         ss::app::register_actions(actions);
         session.resize(20, 80);
-        // у каждого теста своя папка, тесты могут идти параллельно
         const std::string test_name = ::testing::UnitTest::GetInstance()->current_test_info()->name();
         dir = fs::temp_directory_path() / ("ss_actions_" + test_name);
         fs::remove_all(dir);
@@ -88,9 +86,7 @@ protected:
         }
     }
 
-    // как будто пользователь набрал ":line" и enter
     void command(std::string_view line) {
-        // после неудачной команды строка остаётся открытой, закрываем её
         if (session.mode_name() == "command") {
             session.handle_key("esc");
         }
@@ -100,7 +96,6 @@ protected:
         finish_background();
     }
 
-    // open и import грузят в фоне, дожидаемся и выполняем продолжения
     void finish_background() {
         while (session.busy()) {
             ASSERT_TRUE(dispatcher.wait_for_task());
@@ -110,7 +105,6 @@ protected:
 
     void input(std::string_view address, std::string_view raw) {
         session.set_cursor(at(address));
-        // enter, а не первый символ: "k" из "keep" это move-up
         session.handle_key("enter");
         session.edit_line().clear();
         type(raw);
@@ -140,7 +134,7 @@ protected:
     fs::path dir;
 };
 
-}  // namespace
+}
 
 TEST_F(ActionsTest, NavigationByName) {
     command("move-down");
@@ -190,7 +184,6 @@ TEST_F(ActionsTest, SaveWritesFile) {
     EXPECT_EQ(read_file(dir / "t.sst"), "SST 2\nA1\t42\nB2\t=A1*2\n");
     EXPECT_FALSE(session.dirty());
     EXPECT_EQ(session.current_path(), fs::path(file("t.sst")));
-    // временный файл не остался
     EXPECT_FALSE(fs::exists(dir / "t.sst.tmp"));
 }
 
@@ -219,7 +212,6 @@ TEST_F(ActionsTest, SaveWithoutAnyPathFails) {
     EXPECT_TRUE(session.dirty());
 }
 
-// в CSV нет формул: сохранить в него значит их потерять, для этого есть export
 TEST_F(ActionsTest, SaveToCsvIsRefusedAndPointsToExport) {
     input("A1", "1");
     command("w " + file("t.csv"));
@@ -238,11 +230,9 @@ TEST_F(ActionsTest, ExportWritesValuesToCsv) {
     EXPECT_FALSE(failed()) << session.status().text;
     EXPECT_EQ(read_file(dir / "out.csv"), "2,42\r\n\"a,b\",\r\n");
     EXPECT_FALSE(fs::exists(dir / "out.csv.tmp"));
-    // формулы в документе остались
     EXPECT_EQ(session.document().raw(at("B1")), "=A1*21");
 }
 
-// экспорт это копия на сторону: документ остаётся несохранённым и без файла
 TEST_F(ActionsTest, ExportDoesNotChangeDirtyAndCurrentFile) {
     input("A1", "1");
     command("export " + file("out.csv"));
@@ -282,7 +272,6 @@ TEST_F(ActionsTest, ExportNeedsOnePathWithKnownFormat) {
     EXPECT_FALSE(fs::exists(dir / "out.xlsx"));
 }
 
-// в свой формат экспортировать тоже можно, получится копия файла
 TEST_F(ActionsTest, ExportToNativeFormatMakesCopy) {
     input("A1", "=1+1");
     command("export " + file("copy.sst"));
@@ -320,7 +309,6 @@ TEST_F(ActionsTest, SaveAndOpenRoundTrip) {
     EXPECT_EQ(session.document().raw(at("A2")), "=A3*2");
 }
 
-// оформление переживает сохранение и открытие
 TEST_F(ActionsTest, SaveAndOpenKeepStylesAndWidths) {
     input("A1", "0.256");
     session.set_cursor(at("A1"));
@@ -385,7 +373,6 @@ TEST_F(ActionsTest, ImportCsv) {
     EXPECT_EQ(shown("A1"), "name");
     EXPECT_EQ(shown("B2"), "1");
     EXPECT_EQ(shown("B3"), "=1+1");
-    // документ новый и ещё не сохранён
     EXPECT_TRUE(session.dirty());
     EXPECT_EQ(session.current_path(), std::nullopt);
     command("w");

@@ -15,7 +15,6 @@ using ss::core::TokenType;
 
 namespace {
 
-// все токены, кроме End
 std::vector<Token> tokenize(std::string_view text) {
     Lexer lexer(text);
     std::vector<Token> tokens;
@@ -33,7 +32,6 @@ std::vector<TokenType> types_of(std::string_view text) {
     return types;
 }
 
-// для формул из одного токена
 Token single(std::string_view text) {
     const std::vector<Token> tokens = tokenize(text);
     EXPECT_EQ(tokens.size(), 1U) << text;
@@ -49,7 +47,7 @@ void expect_error_at(std::string_view text, std::size_t position) {
     }
 }
 
-}  // namespace
+}
 
 TEST(Lexer, ReadsNumbers) {
     for (const std::string text : {"1", "1.5", ".5", "1.", "1e3", "1E-3", "2.5e+10", "007"}) {
@@ -75,7 +73,7 @@ TEST(Lexer, ReadsStringsWithDoubledQuotes) {
 TEST(Lexer, ReportsUnterminatedStringAtOpeningQuote) {
     expect_error_at(R"("abc)", 0);
     expect_error_at(R"(=1+"abc)", 3);
-    expect_error_at(R"(="a"")", 1);  // "" тут кавычка внутри строки, закрывающей нет
+    expect_error_at(R"(="a"")", 1);
 }
 
 TEST(Lexer, ReadsReferencesAsWritten) {
@@ -99,7 +97,6 @@ TEST(Lexer, WordBeforeParenthesisIsFunctionName) {
     EXPECT_EQ(types_of("LOG10(1)"), (std::vector{TokenType::Ident, TokenType::LParen,
                                                  TokenType::Number, TokenType::RParen}));
     EXPECT_EQ(tokenize("A1(").front().type, TokenType::Ident);
-    // а с пробелом это уже ссылка
     EXPECT_EQ(tokenize("A1 (").front().type, TokenType::Ref);
 }
 
@@ -155,13 +152,12 @@ TEST(Lexer, RejectsUnknownCharacters) {
     expect_error_at("=2^3", 2);
 }
 
-TEST(Lexer, ExplainsCyrillicLetterOutsideQuotes) {
-    // тут русская А
+TEST(Lexer, RejectsCyrillicCellReference) {
     try {
         tokenize("=А1");
         FAIL() << "нет ParseError";
     } catch (const ParseError& error) {
         EXPECT_EQ(error.position(), 1U);
-        EXPECT_NE(std::string(error.what()).find("'А'"), std::string::npos) << error.what();
+        EXPECT_NE(std::string(error.what()).find("А1"), std::string::npos) << error.what();
     }
 }

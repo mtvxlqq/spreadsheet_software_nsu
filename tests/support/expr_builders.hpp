@@ -9,7 +9,6 @@
 #include "core/address.hpp"
 #include "core/expr.hpp"
 
-// Чтобы собирать деревья формул в тестах руками, без парсера.
 namespace ss::test {
 
 using core::ExprPtr;
@@ -43,8 +42,6 @@ inline ExprPtr bin(core::BinaryOp op, ExprPtr left, ExprPtr right) {
     return std::make_unique<core::BinaryExpr>(op, std::move(left), std::move(right));
 }
 
-// call("SUM", cell("A1"), num(2)) - вызов без настоящей функции (nullptr),
-// для печати и поиска ссылок она не нужна
 template <typename... Args>
 ExprPtr call(std::string name, Args... args) {
     std::vector<ExprPtr> list;
@@ -52,4 +49,4 @@ ExprPtr call(std::string name, Args... args) {
     return std::make_unique<core::FunctionCallExpr>(std::move(name), std::move(list), nullptr);
 }
 
-}  // namespace ss::test
+}

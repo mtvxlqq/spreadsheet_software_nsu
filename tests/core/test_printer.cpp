@@ -17,14 +17,13 @@ std::string print(const ExprPtr& expr) {
     return FormulaPrinter::print(*expr);
 }
 
-}  // namespace
+}
 
 TEST(FormulaPrinter, PrintsNumbersExactly) {
     EXPECT_EQ(print(num(3)), "=3");
     EXPECT_EQ(print(num(2.5)), "=2.5");
     EXPECT_EQ(print(num(0.1)), "=0.1");
     EXPECT_EQ(print(num(1e20)), "=1e+20");
-    // в формуле число должно сохраниться точно, 10 знаков как в ячейке тут мало
     EXPECT_EQ(print(num(0.1 + 0.2)), "=0.30000000000000004");
 }
 
@@ -54,7 +53,6 @@ TEST(FormulaPrinter, KeepsTreeShapeForSameOperators) {
     EXPECT_EQ(print(bin(Sub, num(1), bin(Sub, num(2), num(3)))), "=1-(2-3)");
     EXPECT_EQ(print(bin(Div, bin(Div, num(8), num(4)), num(2))), "=8/4/2");
     EXPECT_EQ(print(bin(Div, num(8), bin(Div, num(4), num(2)))), "=8/(4/2)");
-    // для сложения результат тот же, но дерево другое, его и сохраняем
     EXPECT_EQ(print(bin(Add, num(1), bin(Add, num(2), num(3)))), "=1+(2+3)");
 }
 
@@ -83,7 +81,6 @@ TEST(FormulaPrinter, PrintsComparisons) {
 
 TEST(FormulaPrinter, ParenthesizesNestedComparisons) {
     using enum BinaryOp;
-    // без скобок вышло бы 1=2=0, а такое парсер не принимает
     EXPECT_EQ(print(bin(Eq, bin(Eq, num(1), num(2)), num(0))), "=(1=2)=0");
     EXPECT_EQ(print(bin(Eq, num(0), bin(Eq, num(1), num(2)))), "=0=(1=2)");
 }
@@ -107,7 +104,6 @@ TEST(ExprClone, MakesIndependentCopy) {
     ExprPtr copy = original->clone();
     EXPECT_NE(copy.get(), original.get());
 
-    // если копия где-то держит узлы оригинала, ASan поймает обращение к удалённой памяти
     original.reset();
     EXPECT_EQ(print(copy), text);
     EXPECT_EQ(text, R"(=SUM(A1:A3,"x",2)+-$B$2)");

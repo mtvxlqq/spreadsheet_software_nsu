@@ -10,10 +10,9 @@ using ss::core::ColumnWidths;
 
 namespace {
 
-// все столбцы по 10 позиций, как у нового листа
 const ColumnWidths plain;
 
-}  // namespace
+}
 
 TEST(ViewportTest, StartsAtTopLeft) {
     Viewport viewport;
@@ -64,7 +63,6 @@ TEST(ViewportTest, DoesNotGoPastSheetEnd) {
     viewport.ensure_visible({.row = ss::core::max_rows - 1, .col = ss::core::max_cols - 1}, plain);
     EXPECT_EQ(viewport.first_row(), ss::core::max_rows - 10);
     EXPECT_EQ(viewport.first_col(), ss::core::max_cols - 5);
-    // экран вырос, окно сдвигается назад, а не торчит за лист
     viewport.resize(20, 100);
     viewport.ensure_visible({.row = ss::core::max_rows - 1, .col = ss::core::max_cols - 1}, plain);
     EXPECT_EQ(viewport.first_row(), ss::core::max_rows - 20);
@@ -77,14 +75,12 @@ TEST(ViewportTest, TinyOrNegativeSizeBecomesOne) {
     viewport.resize(0, -3);
     EXPECT_EQ(viewport.visible_rows(), 1);
     EXPECT_EQ(viewport.width(), 1);
-    // столбец шире окна, но один всё равно считается видимым
     EXPECT_EQ(viewport.visible_cols(plain), 1);
     viewport.ensure_visible({.row = 7, .col = 3}, plain);
     EXPECT_EQ(viewport.first_row(), 7);
     EXPECT_EQ(viewport.first_col(), 3);
 }
 
-// размер из задания: 80 позиций минус 6 на номера строк
 TEST(ViewportTest, StandardWindowWithDifferentWidths) {
     Viewport viewport;
     viewport.resize(21, 74);
@@ -93,7 +89,6 @@ TEST(ViewportTest, StandardWindowWithDifferentWidths) {
     ColumnWidths widths;
     widths.set(0, 30);
     widths.set(1, 3);
-    // 30 + 3 + 10 + 10 + 10 + 10 = 73, седьмой столбец уже не влезает
     EXPECT_EQ(viewport.visible_cols(widths), 6);
 
     widths.set(0, 60);
@@ -113,11 +108,9 @@ TEST(ViewportTest, CursorColumnIsFullyVisibleAfterScrollRight) {
     widths.set(2, 40);
     Viewport viewport;
     viewport.resize(5, 50);
-    // A, B и C это 10 + 10 + 40, в 50 не влезают, остаются B и C
     viewport.ensure_visible({.row = 0, .col = 2}, widths);
     EXPECT_EQ(viewport.first_col(), 1);
     EXPECT_TRUE(viewport.contains({.row = 0, .col = 2}, widths));
-    // D рядом с широким C не помещается, C уходит за левый край
     viewport.ensure_visible({.row = 0, .col = 3}, widths);
     EXPECT_EQ(viewport.first_col(), 2);
     EXPECT_TRUE(viewport.contains({.row = 0, .col = 3}, widths));
@@ -132,7 +125,6 @@ TEST(ViewportTest, ScrollLeftShowsCursorColumnFirst) {
     EXPECT_EQ(viewport.first_col(), 6);
     viewport.ensure_visible({.row = 0, .col = 0}, widths);
     EXPECT_EQ(viewport.first_col(), 0);
-    // широкий A и ещё один столбец
     EXPECT_EQ(viewport.visible_cols(widths), 2);
 }
 
@@ -145,12 +137,10 @@ TEST(ViewportTest, ColumnWiderThanWindowIsStillShown) {
     EXPECT_EQ(viewport.first_col(), 3);
     EXPECT_EQ(viewport.visible_cols(widths), 1);
     EXPECT_TRUE(viewport.contains({.row = 0, .col = 3}, widths));
-    // и с него можно уйти дальше
     viewport.ensure_visible({.row = 0, .col = 4}, widths);
     EXPECT_EQ(viewport.first_col(), 4);
 }
 
-// столбец стал шире, и курсор справа от него перестал помещаться
 TEST(ViewportTest, WideningColumnScrollsToKeepCursor) {
     ColumnWidths widths;
     Viewport viewport;

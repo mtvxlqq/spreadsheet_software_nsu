@@ -26,7 +26,6 @@ namespace {
 
 class SelectionTest : public ss::test::SessionTest {
 protected:
-    // выделить диапазон и оставить курсор в его втором углу
     void select(std::string_view from, std::string_view to) {
         if (session.mode_name() != "normal") {
             session.handle_key("esc");
@@ -55,7 +54,7 @@ protected:
     }
 };
 
-}  // namespace
+}
 
 TEST_F(SelectionTest, F3StartsSelectionAtCursor) {
     go("B2");
@@ -71,7 +70,6 @@ TEST_F(SelectionTest, MovesExtendSelection) {
     EXPECT_EQ(session.selection(), range("B2", "C4"));
     EXPECT_EQ(session.cursor(), at("C4"));
     EXPECT_EQ(session.target_range(), range("B2", "C4"));
-    // можно тянуть и в обратную сторону от начала
     press({"left", "left", "up", "up", "up"});
     EXPECT_EQ(session.selection(), range("A1", "B2"));
     EXPECT_EQ(session.mode_name(), "select");
@@ -109,7 +107,6 @@ TEST_F(SelectionTest, F3AgainRestartsFromCursor) {
     EXPECT_EQ(session.selection(), range("B2", "B2"));
 }
 
-// обычное действие работает с диапазоном и снимает выделение
 TEST_F(SelectionTest, OrdinaryActionEndsSelection) {
     input("A1", "1");
     input("A2", "2");
@@ -138,7 +135,6 @@ TEST_F(SelectionTest, ActionMayOpenItsOwnMode) {
 
 TEST_F(SelectionTest, FailedActionKeepsSelection) {
     select("A1", "B2");
-    // вставлять пока нечего
     press({"ctrl+v"});
     EXPECT_TRUE(failed());
     EXPECT_EQ(session.mode_name(), "select");
@@ -157,7 +153,6 @@ TEST_F(SelectionTest, ClearRangeIsUndoneInOneStep) {
     EXPECT_EQ(raw("B1"), "=A1+1");
     EXPECT_EQ(raw("A2"), "x");
     EXPECT_EQ(shown("B1"), "2");
-    // больше отменять нечего, кроме самих вводов
     press({"ctrl+y"});
     EXPECT_EQ(raw("A2"), "");
 }
@@ -177,7 +172,6 @@ TEST_F(SelectionTest, CommandWorksWithSelectedRange) {
     input("B2", "0.25");
     select("A1", "B2");
     press({":"});
-    // пока команда набирается, выделение на месте
     EXPECT_EQ(session.mode_name(), "command");
     EXPECT_EQ(session.selection(), range("A1", "B2"));
     type("format percent 0");
@@ -189,7 +183,6 @@ TEST_F(SelectionTest, CommandWorksWithSelectedRange) {
         EXPECT_EQ(style(address).format, "percent:0") << address;
     }
     EXPECT_EQ(style("C1"), CellStyle{});
-    // вся команда отменяется одним шагом
     press({"ctrl+z"});
     EXPECT_EQ(style("B2"), CellStyle{});
 }
@@ -210,7 +203,6 @@ TEST_F(SelectionTest, BrokenCommandKeepsSelectionAndLine) {
 TEST_F(SelectionTest, WidthKeysChangeAllSelectedColumns) {
     select("B1", "D3");
     press({">", ">"});
-    // эти клавиши выделение не снимают
     EXPECT_EQ(session.mode_name(), "select");
     const ss::core::ColumnWidths& widths = session.document().column_widths();
     EXPECT_EQ(widths.get(0), 10);
@@ -231,7 +223,6 @@ TEST_F(SelectionTest, CopyRemembersFilledCells) {
     ASSERT_EQ(clipboard.items.size(), 2U);
     EXPECT_EQ(clipboard.items[0].address, at("A1"));
     EXPECT_EQ(clipboard.items[1].content.raw, "=A1*2");
-    // копирование документ не меняет: в истории только два ввода
     EXPECT_TRUE(session.undo());
     EXPECT_TRUE(session.undo());
     EXPECT_FALSE(session.undo());
@@ -300,7 +291,6 @@ TEST_F(SelectionTest, PasteCopiesStyles) {
     EXPECT_EQ(style("B5"), (CellStyle{.format = "percent:0", .align = Align::Center}));
 }
 
-// в диапазоне были пустые ячейки: на их месте в цели тоже станет пусто
 TEST_F(SelectionTest, PasteClearsCellsUnderEmptyOnes) {
     input("A1", "1");
     input("B2", "2");
@@ -332,7 +322,6 @@ TEST_F(SelectionTest, PasteIsUndoneInOneStep) {
     EXPECT_EQ(shown("C2"), "2");
 }
 
-// вставка поверх части исходного диапазона: читаем из буфера, а не из ячеек
 TEST_F(SelectionTest, PasteOverlappingSource) {
     input("A1", "1");
     input("A2", "=A1+1");
@@ -354,7 +343,6 @@ TEST_F(SelectionTest, ClipboardDoesNotFollowSourceCells) {
     press({"delete"});
     paste_at("B1");
     EXPECT_EQ(raw("B1"), "before");
-    // вставлять можно сколько угодно раз
     paste_at("B2");
     EXPECT_EQ(raw("B2"), "before");
 }
@@ -380,7 +368,6 @@ TEST_F(SelectionTest, PasteOutsideSheetChangesNothing) {
     press({"ctrl+v"});
     EXPECT_TRUE(failed());
     EXPECT_EQ(raw("A65536"), "");
-    // и в историю это не попало: отменяется ввод B2
     press({"ctrl+z"});
     EXPECT_EQ(raw("B2"), "");
 }
@@ -402,7 +389,6 @@ TEST_F(SelectionTest, PasteIntoSelectionUsesItsTopLeftCorner) {
     EXPECT_EQ(session.mode_name(), "normal");
 }
 
-// сценарий из плана целиком: F3, стрелки, Ctrl+C, стрелки, Ctrl+V, Ctrl+Z
 TEST_F(SelectionTest, WholeScenarioByKeys) {
     input("A1", "1");
     input("A2", "2");
@@ -421,7 +407,6 @@ TEST_F(SelectionTest, WholeScenarioByKeys) {
     EXPECT_EQ(shown("B2"), "20");
 }
 
-// весь лист это 46 миллионов ячеек, обходить их по одной нельзя
 TEST_F(SelectionTest, HugeSelectionIsFast) {
     input("A1", "1");
     input("ZZ65536", "=A1+1");
@@ -450,7 +435,6 @@ TEST_F(SelectionTest, CommandsCanBeUsedDirectly) {
     EXPECT_EQ(shown("C1"), "3");
 }
 
-// документ заменили, пока шло выделение: оно не должно указывать в старый лист
 TEST_F(SelectionTest, NewDocumentRestartsSelection) {
     go("C3");
     press({"f3", "down"});

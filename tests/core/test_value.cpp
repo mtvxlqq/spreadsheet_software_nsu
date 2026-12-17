@@ -14,7 +14,7 @@ std::optional<std::partial_ordering> compare(const ValuePtr& lhs, const ValuePtr
     return lhs->compare(*rhs);
 }
 
-}  // namespace
+}
 
 TEST(GeneralFormat, ShowsUpToTenSignificantDigits) {
     const GeneralFormat format;

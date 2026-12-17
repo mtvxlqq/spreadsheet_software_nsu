@@ -86,7 +86,7 @@ protected:
                     ss::app::Keymap::defaults(), dispatcher};
 };
 
-}  // namespace
+}
 
 TEST_F(UndoStackTest, EmptyStackHasNothingToDo) {
     UndoStack stack;

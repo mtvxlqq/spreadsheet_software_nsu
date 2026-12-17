@@ -82,7 +82,6 @@ protected:
         }
     }
 
-    // записать в текущую ячейку, курсор уйдёт на строку ниже. Только латиница.
     void fill(std::string_view text) {
         session.handle_key("enter");
         for (const char c : text) {
@@ -101,7 +100,7 @@ protected:
                     ss::app::Keymap::defaults(), dispatcher};
 };
 
-}  // namespace
+}
 
 TEST_F(ScreenViewTest, ColumnAndRowHeaders) {
     const Screen screen = draw();
@@ -144,7 +143,6 @@ TEST_F(ScreenViewTest, NumberFormatOfCellIsShown) {
     }
     press({"enter"});
     EXPECT_EQ(line_of(draw(), first_grid_line).substr(first_cell_x, 9), "    25.6%");
-    // в строке формулы по-прежнему то, что ввёл пользователь
     EXPECT_EQ(line_of(draw(), 0).substr(0, 9), "A1: 0.256");
 
     press({"ctrl+z"});
@@ -168,7 +166,6 @@ TEST_F(ScreenViewTest, AlignOfCellIsShown) {
     EXPECT_EQ(line_of(screen, first_grid_line + 1).substr(first_cell_x, 9), "      abc");
 }
 
-// число, которое не влезло, даёт решётки при любом выравнивании
 TEST_F(ScreenViewTest, LongNumberBecomesHashesWhenAlignedLeft) {
     fill("123456789012");
     press({"up", ":"});
@@ -179,7 +176,6 @@ TEST_F(ScreenViewTest, LongNumberBecomesHashesWhenAlignedLeft) {
     EXPECT_EQ(line_of(draw(), first_grid_line).substr(first_cell_x, 9), "#########");
 }
 
-// дата на одну позицию шире места под текст и занимает пробел между столбцами
 TEST_F(ScreenViewTest, DateFitsDefaultColumn) {
     fill("15.03.2024");
     EXPECT_EQ(line_of(draw(), first_grid_line).substr(first_cell_x, 10), "2024-03-15");
@@ -196,7 +192,6 @@ TEST_F(ScreenViewTest, NumberMayTakeSeparatorPositionButNotMore) {
     const Screen screen = draw();
     EXPECT_EQ(line_of(screen, first_grid_line).substr(first_cell_x, 10), "1234567890");
     EXPECT_EQ(line_of(screen, first_grid_line + 1).substr(first_cell_x, 10), "######### ");
-    // текст обрезается как раньше
     EXPECT_EQ(line_of(screen, first_grid_line + 2).substr(first_cell_x, 10), "abcdefghi ");
 }
 
@@ -225,7 +220,6 @@ TEST_F(ScreenViewTest, CursorCellIsInverted) {
 TEST_F(ScreenViewTest, SelectionIsHighlighted) {
     press({"f3", "down", "right"});
     const Screen screen = draw();
-    // A1, B1 и A2 залиты, B2 с курсором подчёркнута, C1 и A3 как обычно
     EXPECT_TRUE(screen.PixelAt(first_cell_x, first_grid_line).inverted);
     EXPECT_TRUE(screen.PixelAt(first_cell_x + 10, first_grid_line).inverted);
     EXPECT_TRUE(screen.PixelAt(first_cell_x, first_grid_line + 1).inverted);
@@ -325,7 +319,6 @@ TEST_F(ScreenViewTest, ErrorMessageIsRed) {
     EXPECT_TRUE(has_red);
 }
 
-// длинное сообщение обрезается само и не сжимает режим и имя файла
 TEST_F(ScreenViewTest, LongMessageKeepsModeAndName) {
     session.set_status(std::string(300, 'x'), ss::app::Status::Kind::Error);
     const std::string status = line_of(draw(), 23);
@@ -350,7 +343,6 @@ TEST_F(ScreenViewTest, BusyIsShownWhenStatusIsEmpty) {
     EXPECT_TRUE(contains(line_of(draw(), 23), "загрузка"));
 }
 
-// первое слово строки справки, то есть имя действия
 std::string action_name(const std::string& help_line) {
     return help_line.substr(0, help_line.find_first_of(" :"));
 }
@@ -359,7 +351,6 @@ TEST_F(ScreenViewTest, HelpReplacesTable) {
     press({"?"});
     const Screen screen = draw();
     const std::vector<std::string> help = session.help_lines();
-    // между заголовком и строкой состояния 22 строки
     for (std::size_t i = 0; i < 22 && i < help.size(); ++i) {
         EXPECT_TRUE(contains(line_of(screen, static_cast<int>(i) + 1), action_name(help[i])))
             << help[i];
@@ -368,7 +359,6 @@ TEST_F(ScreenViewTest, HelpReplacesTable) {
     EXPECT_TRUE(contains(line_of(screen, 23), "help"));
 }
 
-// справка длиннее окна 80x24, до конца её можно долистать
 TEST_F(ScreenViewTest, HelpScrollsToTheLastLine) {
     press({"?"});
     const std::vector<std::string> help = session.help_lines();
@@ -384,12 +374,10 @@ TEST_F(ScreenViewTest, HelpScrollsToTheLastLine) {
         last_is_shown = last_is_shown || contains(line_of(screen, y), action_name(help.back()));
     }
     EXPECT_TRUE(last_is_shown);
-    // строка состояния на месте, справка её не вытеснила
     EXPECT_TRUE(contains(line_of(screen, 23), "help"));
 
     press({"pageup", "pageup", "pageup", "up"});
     EXPECT_TRUE(contains(line_of(draw(), 1), action_name(help.front())));
-    // любая другая клавиша закрывает справку
     press({"q"});
     EXPECT_EQ(session.mode_name(), "normal");
 }
@@ -411,12 +399,9 @@ TEST_F(ScreenViewTest, WiderColumnMovesNeighbours) {
     EXPECT_EQ(header.substr(first_cell_x, 1), "A");
     EXPECT_EQ(header.substr(first_cell_x + 20, 1), "B");
     EXPECT_EQ(header.substr(first_cell_x + 30, 1), "C");
-    // текст теперь влезает целиком
     EXPECT_EQ(line_of(screen, first_grid_line).substr(first_cell_x, 20), "abcdefghijklmnop    ");
-    // курсор на всю ширину столбца
     EXPECT_TRUE(screen.PixelAt(first_cell_x + 19, first_grid_line).inverted);
     EXPECT_FALSE(screen.PixelAt(first_cell_x + 20, first_grid_line).inverted);
-    // в 74 позиции влезают A (20) и ещё пять столбцов
     EXPECT_EQ(header.substr(first_cell_x + 60, 1), "F");
     EXPECT_FALSE(contains(header, "G"));
 }

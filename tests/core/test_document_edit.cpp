@@ -39,8 +39,6 @@ CellContent input(std::string raw, CellStyle style = {}) {
     return {.raw = std::move(raw), .style = std::move(style)};
 }
 
-// Пока флаг поднят, бросает при вычислении. Так проверяем откат: по-настоящему
-// посреди apply бросить может только нехватка памяти, её в тесте не устроить.
 class FailingFunction final : public ss::core::Function {
 public:
     explicit FailingFunction(const bool& fail) : fail_(fail) {}
@@ -49,8 +47,8 @@ public:
         return "FAIL";
     }
 
-    ss::core::ValuePtr call(std::span<const ss::core::Expr* const> /*args*/,
-                            ss::core::EvalContext& /*context*/) const override {
+    ss::core::ValuePtr call(std::span<const ss::core::Expr* const>  ,
+                            ss::core::EvalContext&  ) const override {
         if (fail_) {
             throw std::runtime_error("как будто кончилась память");
         }
@@ -63,7 +61,7 @@ private:
 
 class CountingObserver final : public ss::core::CellObserver {
 public:
-    void on_cells_changed(std::span<const CellAddress> /*cells*/) override {
+    void on_cells_changed(std::span<const CellAddress>  ) override {
         ++calls;
     }
 
@@ -78,7 +76,6 @@ protected:
         functions.add("FAIL", [&flag = fail] { return std::make_shared<FailingFunction>(flag); });
     }
 
-    // правка, которая переводит ячейки из того, что сейчас, в after
     DocumentEdit edit_to(std::initializer_list<std::pair<std::string_view, CellContent>> cells) {
         DocumentEdit edit;
         for (const auto& [address, after] : cells) {
@@ -100,7 +97,7 @@ protected:
 
 const CellStyle right_two_digits{.format = "fixed:2", .align = Align::Right};
 
-}  // namespace
+}
 
 TEST_F(DocumentEditTest, AppliesSeveralCells) {
     document.apply(edit_to({{"A1", input("1")}, {"A2", input("=A1+1")}}));
@@ -235,7 +232,6 @@ TEST_F(DocumentEditTest, WidthsAreAppliedAndInverted) {
     EXPECT_EQ(document.raw(at("A1")), "");
 }
 
-// правка без ширин их не сбрасывает
 TEST_F(DocumentEditTest, EditWithoutWidthsKeepsThem) {
     ColumnWidths wide;
     wide.set(0, 30);

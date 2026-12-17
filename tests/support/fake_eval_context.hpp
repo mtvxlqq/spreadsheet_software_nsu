@@ -11,8 +11,6 @@
 
 namespace ss::test {
 
-// Лист из словаря "адрес и значение". Вычислителю больше ничего и не нужно,
-// поэтому его можно проверять без настоящей таблицы.
 class FakeEvalContext final : public core::EvalContext {
 public:
     void set(std::string_view address, core::ValuePtr value) {
@@ -36,4 +34,4 @@ private:
     std::map<core::CellAddress, core::ValuePtr> values_;
 };
 
-}  // namespace ss::test
+}

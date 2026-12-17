@@ -16,7 +16,6 @@ using ss::app::KeymapLoadResult;
 
 namespace {
 
-// имена настоящих действий, чтобы список не приходилось вести руками
 std::vector<std::string> known_actions() {
     ss::app::ActionRegistry registry;
     ss::app::register_actions(registry);
@@ -32,7 +31,7 @@ KeymapLoadResult load_text(const std::string& text) {
     return Keymap::load(in, known_actions());
 }
 
-}  // namespace
+}
 
 TEST(KeymapTest, Defaults) {
     const Keymap keymap = Keymap::defaults();
@@ -65,7 +64,6 @@ TEST(KeymapTest, NormalizesKeyNames) {
     EXPECT_EQ(Keymap::normalize_key("CTRL+Home"), "ctrl+home");
     EXPECT_EQ(Keymap::normalize_key("F12"), "f12");
     EXPECT_EQ(Keymap::normalize_key("ctrl++"), "ctrl++");
-    // у одиночного символа регистр важен
     EXPECT_EQ(Keymap::normalize_key("H"), "H");
     EXPECT_EQ(Keymap::normalize_key("ж"), "ж");
 }
@@ -102,7 +100,6 @@ TEST(KeymapTest, LoadsGoodFile) {
     EXPECT_EQ(result.keymap.action_for("H"), "go-home");
     EXPECT_EQ(result.keymap.action_for("x"), "clear-cell");
     EXPECT_EQ(result.keymap.action_for("="), "command-mode");
-    // то, чего нет в файле, осталось по умолчанию
     EXPECT_EQ(result.keymap.action_for("ctrl+s"), "save");
     EXPECT_EQ(result.keymap.action_for("h"), "move-left");
 }
@@ -119,7 +116,6 @@ TEST(KeymapTest, BrokenFileGivesWarningsAndKeepsDefaults) {
     EXPECT_EQ(result.keymap.action_for("h"), "move-left");
     EXPECT_EQ(result.keymap.action_for("ctrl+s"), "save");
     EXPECT_EQ(result.keymap.action_for("q"), std::nullopt);
-    // хорошая строка после плохих всё равно применилась
     EXPECT_EQ(result.keymap.action_for("z"), "clear-cell");
 }
 

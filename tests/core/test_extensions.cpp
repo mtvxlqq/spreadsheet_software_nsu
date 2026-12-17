@@ -1,7 +1,3 @@
-// Учебные расширения ядра, по одному на каждую точку расширения: функция,
-// тип значения, формат файла, формат чисел. Каждое сделано новым классом
-// и одной строкой регистрации, ни один существующий класс для них
-// не менялся (OCP).
 
 #include <algorithm>
 #include <cmath>
@@ -45,8 +41,6 @@ CellAddress at(std::string_view text) {
     return CellAddress::parse(text);
 }
 
-// 1. COUNT: сколько среди аргументов чисел. Пустые, строки и ошибки
-// не считаются, как в Excel.
 class CountFunction final : public ss::core::Function {
 public:
     std::string_view name() const override {
@@ -70,8 +64,6 @@ public:
     }
 };
 
-// 2. TSV: поля через таб, без кавычек. Как и CSV, всё читается
-// литералами, формулы не выполняются.
 class TsvReader final : public ss::core::FileReader {
 public:
     std::string_view name() const override {
@@ -112,13 +104,11 @@ private:
         if (!address.is_valid()) {
             throw ss::core::FileFormatError("таблица не помещается в лист", line);
         }
-        // апостроф впереди, чтобы "=1+1" осталось текстом
         const bool needs_quote = text.front() == '=' || text.front() == '\'';
         sink.set_input(address, needs_quote ? "'" + std::string(text) : field);
     }
 };
 
-// 3. Запись в тот же TSV: значения через таб, как при экспорте в CSV
 class TsvWriter final : public ss::core::FileWriter {
 public:
     std::string_view name() const override {
@@ -142,13 +132,11 @@ public:
         }
     }
 
-    // формул в файле нет, значит это только экспорт
     bool keeps_formulas() const override {
         return false;
     }
 };
 
-// 4. Научная запись: 12345 при двух знаках это "1.23e+04"
 class ScientificFormat final : public ss::core::NumberFormat {
 public:
     explicit ScientificFormat(int digits) : digits_(digits) {}
@@ -161,7 +149,6 @@ private:
     int digits_;
 };
 
-// 5. ROUND(число [, знаков]): округление до нужного числа знаков
 class RoundFunction final : public ss::core::Function {
 public:
     std::string_view name() const override {
@@ -190,8 +177,6 @@ public:
     }
 };
 
-// 6. Новый тип значения: логический. В арифметике и сравнениях это 1 или 0,
-// поэтому Evaluator и функции про него знать не обязаны.
 class BoolValue final : public ss::core::Value {
 public:
     explicit BoolValue(bool value) : value_(value) {}
@@ -204,7 +189,7 @@ public:
         return value_ ? "TRUE" : "FALSE";
     }
 
-    std::string display(const ss::core::NumberFormat& /*format*/) const override {
+    std::string display(const ss::core::NumberFormat&  ) const override {
         return to_text();
     }
 
@@ -224,7 +209,6 @@ private:
     bool value_;
 };
 
-// чтобы TRUE и FALSE можно было ввести прямо в ячейку
 class BoolParser final : public ss::core::ValueParser {
 public:
     ss::core::ValuePtr parse(std::string_view text) const override {
@@ -245,7 +229,6 @@ protected:
         ss::core::register_builtins(functions);
         ss::core::register_value_parsers(value_parsers);
         value_parsers.add(std::make_shared<const BoolParser>());
-        // та самая одна строка регистрации
         functions.add("COUNT", [] { return std::make_shared<CountFunction>(); });
         functions.add("ROUND", [] { return std::make_shared<RoundFunction>(); });
 
@@ -269,7 +252,7 @@ protected:
     Spreadsheet sheet{functions, value_parsers};
 };
 
-}  // namespace
+}
 
 TEST_F(ExtensionsTest, CountCountsOnlyNumbers) {
     sheet.set_input(at("A1"), "1");
@@ -287,14 +270,12 @@ TEST_F(ExtensionsTest, CountCountsOnlyNumbers) {
 TEST_F(ExtensionsTest, CountIsRecalculatedLikeBuiltins) {
     sheet.set_input(at("B1"), "=COUNT(A1:A3)");
     EXPECT_EQ(shown("B1"), "0");
-    // ввод в пустую ячейку диапазона пересчитывает COUNT
     sheet.set_input(at("A2"), "5");
     EXPECT_EQ(shown("B1"), "1");
 }
 
 TEST_F(ExtensionsTest, TsvIsChosenByExtension) {
     EXPECT_EQ(formats.reader_for("data.TSV").name(), "TSV");
-    // старые форматы на месте
     EXPECT_EQ(formats.reader_for("data.csv").name(), "CSV");
 }
 
@@ -317,10 +298,8 @@ TEST_F(ExtensionsTest, ScientificFormatIsCreatedBySpec) {
     sheet.set_input(at("A4"), "=1/0");
     EXPECT_EQ(sheet.value(at("A1"))->display(*scientific), "1.23e+04");
     EXPECT_EQ(sheet.value(at("A2"))->display(*scientific), "3.33e-01");
-    // на строки и ошибки формат чисел не действует
     EXPECT_EQ(sheet.value(at("A3"))->display(*scientific), "text");
     EXPECT_EQ(sheet.value(at("A4"))->display(*scientific), "#DIV/0!");
-    // старые форматы на месте
     EXPECT_EQ(sheet.value(at("A2"))->display(*number_formats.create("fixed:2")), "0.33");
     EXPECT_EQ(sheet.value(at("A2"))->display(*number_formats.create("")), "0.3333333333");
 }
@@ -335,7 +314,6 @@ TEST_F(ExtensionsTest, RoundFunction) {
     EXPECT_EQ(shown("B2"), "3");
     EXPECT_EQ(shown("B3"), "1200");
     EXPECT_EQ(shown("B4"), "0");
-    // пересчитывается вместе со своей ячейкой, как встроенные
     sheet.set_input(at("A1"), "2.71828");
     EXPECT_EQ(shown("B1"), "2.72");
 }
@@ -357,7 +335,6 @@ TEST_F(ExtensionsTest, BoolIsEnteredIntoCell) {
     sheet.set_input(at("A3"), "truth");
     EXPECT_EQ(shown("A1"), "TRUE");
     EXPECT_EQ(shown("A2"), "FALSE");
-    // остальное по-прежнему текст, число или дата
     EXPECT_EQ(sheet.value(at("A3"))->as_number(), std::nullopt);
     sheet.set_input(at("A4"), "12");
     sheet.set_input(at("A5"), "2024-03-15");
@@ -365,7 +342,6 @@ TEST_F(ExtensionsTest, BoolIsEnteredIntoCell) {
     EXPECT_TRUE(sheet.value(at("A5"))->as_date().has_value());
 }
 
-// Evaluator и встроенные функции про новый тип не знают, но работают с ним
 TEST_F(ExtensionsTest, BoolWorksInFormulas) {
     sheet.set_input(at("A1"), "TRUE");
     sheet.set_input(at("A2"), "FALSE");
@@ -382,9 +358,7 @@ TEST_F(ExtensionsTest, BoolWorksInFormulas) {
     EXPECT_EQ(shown("B4"), "1");
     EXPECT_EQ(shown("B5"), "1");
     EXPECT_EQ(shown("B6"), "1");
-    // FALSE равно пустой ячейке, как и ноль
     EXPECT_EQ(shown("B7"), "1");
-    // формат чисел на него не действует
     EXPECT_EQ(sheet.value(at("A1"))->display(*number_formats.create("fixed:2")), "TRUE");
 }
 
@@ -399,7 +373,6 @@ TEST_F(ExtensionsTest, TsvWriterExportsValues) {
     writer.save(out, sheet);
     EXPECT_EQ(out.str(), "name\t2\n\tTRUE\n");
 
-    // и читается обратно своим же читателем
     Spreadsheet loaded{functions, value_parsers};
     std::istringstream in(out.str());
     formats.reader_for("out.tsv").load(in, loaded);

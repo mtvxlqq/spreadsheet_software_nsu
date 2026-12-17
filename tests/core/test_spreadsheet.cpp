@@ -37,8 +37,6 @@ std::string join(std::span<const CellAddress> cells) {
     return result;
 }
 
-// COUNTCALLS(x) возвращает x и считает, сколько раз его вызвали. Есть только
-// в тестах: заодно видно, что функцию можно добавить без правки ядра.
 class CountCallsFunction final : public ss::core::Function {
 public:
     explicit CountCallsFunction(int& counter) : counter_(counter) {}
@@ -60,7 +58,6 @@ private:
     int& counter_;
 };
 
-// запоминает каждое уведомление строкой вида "A1 B1"
 class RecordingObserver : public ss::core::CellObserver {
 public:
     void on_cells_changed(std::span<const CellAddress> cells) override {
@@ -92,7 +89,6 @@ protected:
         return sheet.value(at(address))->to_text();
     }
 
-    // последнее уведомление, а список уведомлений очищается
     std::string last_notification() {
         const std::string last = observer.calls.empty() ? "<нет>" : observer.calls.back();
         observer.calls.clear();
@@ -106,7 +102,7 @@ protected:
     RecordingObserver observer;
 };
 
-}  // namespace
+}
 
 TEST_F(SpreadsheetTest, StoresNumbersTextAndFormulas) {
     input("A1", "12");
@@ -156,7 +152,7 @@ TEST_F(SpreadsheetTest, NotifiesExactlyAffectedCells) {
     observer.calls.clear();
 
     input("A1", "2");
-    ASSERT_EQ(observer.calls.size(), 1U);  // одно уведомление на одну операцию
+    ASSERT_EQ(observer.calls.size(), 1U);
     EXPECT_EQ(last_notification(), "A1 B1 C1");
 
     input("D1", "8");
@@ -222,7 +218,6 @@ TEST_F(SpreadsheetTest, BrokenFormulaChangesNothing) {
     EXPECT_EQ(sheet.raw(at("A1")), "=B1*2");
     EXPECT_EQ(shown("A1"), "6");
     EXPECT_TRUE(observer.calls.empty());
-    // граф тоже прежний: A1 всё ещё следит за B1
     input("B1", "4");
     EXPECT_EQ(shown("A1"), "8");
 }
@@ -305,7 +300,6 @@ TEST_F(SpreadsheetTest, RecalculateAllEvaluatesEveryFormulaOnce) {
     EXPECT_EQ(shown("D1"), "3");
 }
 
-// так пишут в таблицу форматы файлов: только через узкий интерфейс
 TEST_F(SpreadsheetTest, WorksThroughCellSinkAndSource) {
     ss::core::CellSink& sink = sheet;
     sink.set_input(at("A1"), "3");
@@ -335,7 +329,7 @@ TEST_F(SpreadsheetTest, ObserverMayUnsubscribeItselfDuringNotification) {
     input("A1", "1");
     input("A2", "2");
     EXPECT_EQ(one_shot.calls.size(), 1U);
-    EXPECT_EQ(after.calls.size(), 2U);  // соседа отписка не задела
+    EXPECT_EQ(after.calls.size(), 2U);
     EXPECT_EQ(observer.calls.size(), 2U);
     sheet.unsubscribe(&after);
 }
@@ -345,7 +339,7 @@ TEST_F(SpreadsheetTest, ObserverMayUnsubscribeAnotherOne) {
     class Killer : public ss::core::CellObserver {
     public:
         Killer(Spreadsheet& sheet, RecordingObserver& victim) : sheet_(sheet), victim_(victim) {}
-        void on_cells_changed(std::span<const CellAddress> /*cells*/) override {
+        void on_cells_changed(std::span<const CellAddress>  ) override {
             sheet_.unsubscribe(&victim_);
         }
 

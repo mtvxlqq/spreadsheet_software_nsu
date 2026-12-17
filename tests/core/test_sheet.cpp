@@ -27,7 +27,7 @@ Cell number_cell(double value) {
     return Cell{.raw = "x", .formula = nullptr, .value = ss::core::make_number(value)};
 }
 
-}  // namespace
+}
 
 TEST(Sheet, EmptyCellIsNull) {
     const Sheet sheet;
@@ -48,7 +48,7 @@ TEST(Sheet, SetGetRemove) {
 
     sheet.remove(at("B2"));
     EXPECT_EQ(sheet.get(at("B2")), nullptr);
-    sheet.remove(at("B2"));  // повторное удаление ничего не ломает
+    sheet.remove(at("B2"));
 }
 
 TEST(Sheet, SetValueChangesOnlyExistingCell) {
@@ -81,7 +81,7 @@ TEST(Sheet, ForEachGoesByRows) {
         sheet.set(at(text), number_cell(1));
     }
     std::vector<std::string> visited;
-    sheet.for_each([&](CellAddress address, const Cell& /*cell*/) {
+    sheet.for_each([&](CellAddress address, const Cell&  ) {
         visited.push_back(address.to_string());
     });
     EXPECT_EQ(visited, (std::vector<std::string>{"A1", "C1", "A2", "B2"}));

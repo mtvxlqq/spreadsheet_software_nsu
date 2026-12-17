@@ -32,7 +32,7 @@ std::set<CellAddress> addresses(std::initializer_list<std::string_view> texts) {
     return result;
 }
 
-}  // namespace
+}
 
 TEST(RefCollector, CollectsSingleReference) {
     EXPECT_EQ(collect(cell("B2")), addresses({"B2"}));
@@ -46,8 +46,6 @@ TEST(RefCollector, ExpandsRangeIncludingEmptyCells) {
 
 TEST(RefCollector, WalksIntoOperatorsAndFunctions) {
     using enum BinaryOp;
-    // =SUM(A1:A3)+IF(B1>0, C1, -D1): берём обе ветки IF,
-    // заранее ведь неизвестно, какая из них посчитается
     const ExprPtr expr = bin(Add, call("SUM", range_of("A1", "A3")),
                              call("IF", bin(Gt, cell("B1"), num(0)), cell("C1"), neg(cell("D1"))));
     EXPECT_EQ(collect(expr), addresses({"A1", "A2", "A3", "B1", "C1", "D1"}));
@@ -76,7 +74,6 @@ TEST(RefCollector, AcceptsWholeColumn) {
 
 TEST(RefCollector, RejectsHugeRanges) {
     EXPECT_THROW(collect(call("SUM", range_of("A1", "ZZ65536"))), LimitError);
-    // предел на всю формулу, а не на один диапазон: четыре столбца уже много
     EXPECT_THROW(collect(call("SUM", range_of("A1", "A65536"), range_of("B1", "B65536"),
                               range_of("C1", "C65536"), range_of("D1", "D65536"))),
                  LimitError);

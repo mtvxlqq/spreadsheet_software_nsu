@@ -22,7 +22,7 @@ protected:
     FormatRegistry registry;
 };
 
-}  // namespace
+}
 
 TEST_F(FormatRegistryTest, ChoosesByExtension) {
     EXPECT_EQ(registry.reader_for("table.sst").name(), "SST");
@@ -45,11 +45,9 @@ TEST_F(FormatRegistryTest, UnknownFormat) {
 TEST_F(FormatRegistryTest, DuplicateExtensionIsRejected) {
     EXPECT_THROW(registry.add_reader(std::make_shared<const ss::core::CsvReader>()),
                  ss::core::Error);
-    // старый CSV на месте
     EXPECT_EQ(registry.reader_for("data.csv").name(), "CSV");
 }
 
-// в CSV можно и писать, но только как экспорт: формулы он не хранит
 TEST_F(FormatRegistryTest, CsvWriterIsForExportOnly) {
     EXPECT_EQ(registry.writer_for("data.csv").name(), "CSV");
     EXPECT_FALSE(registry.writer_for("data.CSV").keeps_formulas());

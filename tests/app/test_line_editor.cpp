@@ -28,11 +28,11 @@ TEST(LineEditorTest, BackspaceAndDelete) {
     line.backspace();
     EXPECT_EQ(line.text(), "abc");
     line.move_home();
-    line.backspace();  // в начале ничего не делает
+    line.backspace();
     line.erase_forward();
     EXPECT_EQ(line.text(), "bc");
     line.move_end();
-    line.erase_forward();  // в конце тоже
+    line.erase_forward();
     EXPECT_EQ(line.text(), "bc");
 }
 
@@ -53,7 +53,7 @@ TEST(LineEditorTest, WorksWithWholeUtf8Characters) {
     line.backspace();
     EXPECT_EQ(line.text(), "приве");
     line.move_left();
-    EXPECT_EQ(line.caret(), 8U);  // каждая буква по 2 байта
+    EXPECT_EQ(line.caret(), 8U);
     line.erase_forward();
     EXPECT_EQ(line.text(), "прив");
     line.move_home();

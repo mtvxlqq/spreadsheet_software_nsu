@@ -25,7 +25,6 @@ TEST(ColumnWidthsTest, SetAndGet) {
     EXPECT_EQ(widths.custom(), (std::map<int, int>{{0, 3}, {2, 15}}));
 }
 
-// обычную ширину не храним, иначе два одинаковых листа были бы не равны
 TEST(ColumnWidthsTest, DefaultWidthIsNotStored) {
     ColumnWidths widths;
     widths.set(2, 15);
@@ -43,6 +42,5 @@ TEST(ColumnWidthsTest, LimitsAreChecked) {
     EXPECT_THROW(widths.set(0, 0), ss::core::LimitError);
     EXPECT_THROW(widths.set(-1, 10), ss::core::LimitError);
     EXPECT_THROW(widths.set(ss::core::max_cols, 10), ss::core::LimitError);
-    // после неудачи ширина прежняя
     EXPECT_EQ(widths.get(0), ss::core::max_column_width);
 }

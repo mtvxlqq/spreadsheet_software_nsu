@@ -36,7 +36,6 @@ std::vector<CellAddress> list(std::initializer_list<std::string_view> texts) {
     return result;
 }
 
-// Граф строим без формул: "B1 зависит от A1" задаём руками.
 class Graph : public ::testing::Test {
 protected:
     void depends(std::string_view cell, std::initializer_list<std::string_view> on) {
@@ -50,7 +49,7 @@ protected:
     DependencyGraph graph;
 };
 
-}  // namespace
+}
 
 TEST_F(Graph, ChainIsRecalculatedInOrder) {
     depends("B1", {"A1"});
@@ -61,12 +60,12 @@ TEST_F(Graph, ChainIsRecalculatedInOrder) {
 }
 
 TEST_F(Graph, ChainOrderDoesNotDependOnAddresses) {
-    // зависимость идёт справа налево, сортировка по адресу тут не поможет
     depends("A1", {"B1"});
     depends("B1", {"C1"});
     EXPECT_EQ(plan_for({"C1"}).order, list({"C1", "B1", "A1"}));
 }
 
+// К D1 ведут два пути от A1. Она должна пересчитаться один раз, после обеих зависимостей.
 TEST_F(Graph, DiamondTopIsRecalculatedOnceAndLast) {
     depends("B1", {"A1"});
     depends("C1", {"A1"});
@@ -129,7 +128,6 @@ TEST_F(Graph, CellsBelowCycleAreCyclicToo) {
 }
 
 TEST_F(Graph, CellsAboveCycleAreNotCyclic) {
-    // X1 только питает цикл, сама в нём не участвует
     depends("A1", {"B1", "X1"});
     depends("B1", {"A1"});
     const RecalcPlan plan = plan_for({"X1"});
@@ -141,7 +139,7 @@ TEST_F(Graph, BreakingCycleRestoresOrder) {
     depends("A1", {"B1"});
     depends("B1", {"A1"});
     depends("C1", {"A1"});
-    graph.set_dependencies(at("B1"), {});  // в B1 теперь просто число
+    graph.set_dependencies(at("B1"), {});
     const RecalcPlan plan = plan_for({"B1"});
     EXPECT_EQ(plan.order, list({"B1", "A1", "C1"}));
     EXPECT_TRUE(plan.cyclic.empty());
@@ -163,7 +161,6 @@ TEST_F(Graph, RemoveCellDropsItsEdges) {
     graph.remove_cell(at("B1"));
     EXPECT_TRUE(graph.dependencies_of(at("B1")).empty());
     EXPECT_TRUE(graph.dependents_of(at("A1")).empty());
-    // C1 по-прежнему ссылается на B1, хоть она и пустая
     EXPECT_EQ(graph.dependents_of(at("B1")), cells({"C1"}));
     EXPECT_EQ(plan_for({"A1"}).order, list({"A1"}));
 }

@@ -16,12 +16,11 @@ using ss::tui::Overflow;
 
 namespace {
 
-// символ под кареткой в квадратных скобках, так удобнее сравнивать
 std::string shown(const CaretWindow& window) {
     return window.before + "[" + window.at + "]" + window.after;
 }
 
-}  // namespace
+}
 
 TEST(FitCellTest, ShortTextIsPadded) {
     EXPECT_EQ(fit_cell("abc", 6, Align::Left), "abc   ");
@@ -44,24 +43,20 @@ TEST(FitCellTest, LongTextIsCut) {
 
 TEST(FitCellTest, LongNumberBecomesHashes) {
     EXPECT_EQ(fit_cell("123456", 4, Align::Right, Overflow::Hashes), "####");
-    // решётки зависят от того, число ли это, а не от выравнивания
     EXPECT_EQ(fit_cell("123456", 4, Align::Left, Overflow::Hashes), "####");
     EXPECT_EQ(fit_cell("123456", 4, Align::Center, Overflow::Hashes), "####");
     EXPECT_EQ(fit_cell("abcdef", 4, Align::Right), "abcd");
-    // а что влезло, остаётся как есть
     EXPECT_EQ(fit_cell("1234", 4, Align::Left, Overflow::Hashes), "1234");
 }
 
 TEST(FitCellTest, CenterSplitsPaddingEvenly) {
     EXPECT_EQ(fit_cell("ab", 6, Align::Center), "  ab  ");
-    // лишний пробел уходит вправо
     EXPECT_EQ(fit_cell("abc", 6, Align::Center), " abc  ");
     EXPECT_EQ(fit_cell("abcdef", 6, Align::Center), "abcdef");
     EXPECT_EQ(fit_cell("abcdefgh", 6, Align::Center), "abcdef");
     EXPECT_EQ(fit_cell("", 3, Align::Center), "   ");
 }
 
-// ширина считается в позициях экрана, а не в байтах
 TEST(FitCellTest, CenterCountsCyrillicByCharacters) {
     EXPECT_EQ(fit_cell("да", 6, Align::Center), "  да  ");
     EXPECT_EQ(fit_cell("кот", 8, Align::Center), "  кот   ");
@@ -73,7 +68,6 @@ TEST(FitCellTest, CyrillicIsNotBroken) {
     EXPECT_EQ(fit_cell("да", 4, Align::Left), "да  ");
 }
 
-// половина иероглифа не влезает, остаётся пробел
 TEST(FitCellTest, WideCharacterDoesNotOverflow) {
     const std::string fitted = fit_cell("日本語", 5, Align::Left);
     EXPECT_EQ(fitted, "日本 ");
@@ -84,7 +78,6 @@ TEST(FitCellTest, CombiningMarkTakesNoSpace) {
     EXPECT_EQ(fit_cell("e\xCC\x81x", 2, Align::Left), "e\xCC\x81x");
 }
 
-// многострочная ячейка из CSV не должна слипаться
 TEST(FitCellTest, ControlCharactersBecomeSpaces) {
     EXPECT_EQ(fit_cell("a\nb", 5, Align::Left), "a b  ");
     EXPECT_EQ(fit_cell("a\tb", 3, Align::Left), "a b");
@@ -131,8 +124,8 @@ TEST(CaretWindowTest, LongTextCaretOutsideShiftsWindow) {
     EXPECT_EQ(shown(caret_window("abcdefghij", 8, 4)), "fgh[i]");
 }
 
-// каретка считается в байтах, а 'ж' занимает два
 TEST(CaretWindowTest, CyrillicCaretInBytes) {
+    // Буква «ж» занимает два байта, поэтому смещение 2 указывает на «у».
     EXPECT_EQ(shown(caret_window("жук", 2, 10)), "ж[у]к");
 }
 

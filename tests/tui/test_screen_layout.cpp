@@ -5,7 +5,6 @@
 using ss::tui::compute_layout;
 using ss::tui::ScreenLayout;
 
-// размер из задания
 TEST(ScreenLayoutTest, Standard80x24) {
     EXPECT_EQ(compute_layout(80, 24), (ScreenLayout{.visible_rows = 21, .grid_width = 74}));
 }

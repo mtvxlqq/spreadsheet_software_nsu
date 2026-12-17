@@ -23,7 +23,6 @@ namespace {
 
 class StyleTest : public ss::test::SessionTest {
 protected:
-    // текст ячейки так, как он попадёт на экран
     std::string text(std::string_view address) const {
         return CellPresenter::present(session.document(), at(address), number_formats).text;
     }
@@ -33,7 +32,7 @@ protected:
     }
 };
 
-}  // namespace
+}
 
 TEST_F(StyleTest, FormatFixedRoundsOnScreenOnly) {
     input("A1", "=2/3");
@@ -42,7 +41,6 @@ TEST_F(StyleTest, FormatFixedRoundsOnScreenOnly) {
     EXPECT_FALSE(failed());
     EXPECT_EQ(text("A1"), "0.67");
     EXPECT_EQ(style("A1").format, "fixed:2");
-    // само значение и формула не поменялись
     EXPECT_EQ(raw("A1"), "=2/3");
     EXPECT_EQ(shown("A1"), "0.6666666667");
 }
@@ -98,7 +96,6 @@ TEST_F(StyleTest, UnknownFormatNameIsReported) {
     EXPECT_TRUE(failed());
     EXPECT_NE(session.status().text.find("money"), std::string::npos);
     EXPECT_EQ(style("A1"), CellStyle{});
-    // строка осталась, чтобы её можно было поправить
     EXPECT_EQ(session.mode_name(), "command");
     EXPECT_EQ(session.edit_buffer(), "format money 2");
 }
@@ -113,7 +110,6 @@ TEST_F(StyleTest, BadDigitsAreReported) {
         EXPECT_TRUE(failed()) << line;
         EXPECT_EQ(style("A1"), CellStyle{}) << line;
     }
-    // ничего из этого не попало в историю
     press({"esc", "ctrl+z"});
     EXPECT_EQ(raw("A1"), "");
 }
@@ -171,7 +167,6 @@ TEST_F(StyleTest, StyleMakesDocumentDirty) {
     EXPECT_TRUE(session.dirty());
 }
 
-// стиль бывает и у пустой ячейки, и на used_range он не влияет
 TEST_F(StyleTest, EmptyCellKeepsStyleForLaterInput) {
     go("C3");
     command("format fixed 1");
@@ -209,7 +204,6 @@ TEST_F(StyleTest, HugeRangeIsRejected) {
     EXPECT_FALSE(session.undo());
 }
 
-// дата прижата вправо, как число, а формат чисел на неё не действует
 TEST_F(StyleTest, DateIsShownRightAlignedAndIgnoresNumberFormat) {
     input("A1", "15.03.2024");
     const ss::app::CellView view =
@@ -221,7 +215,6 @@ TEST_F(StyleTest, DateIsShownRightAlignedAndIgnoresNumberFormat) {
     go("A1");
     command("format fixed 2");
     EXPECT_EQ(text("A1"), "2024-03-15");
-    // а разность дат это обычное число, и формат на него действует
     input("A2", "01.03.2024");
     input("A3", "=A1-A2");
     go("A3");

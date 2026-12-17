@@ -1,0 +1,5 @@
+CompileFlags:
+  # путь считается от этой папки, родительский .clangd искал build/ уровнем выше
+  CompilationDatabase: build/debug
+  # проект на C++20, а родительский конфиг добавляет -std=c++23
+  Remove: [-std=c++23]

@@ -42,7 +42,6 @@ CellAddress at(std::string_view text) {
     return CellAddress::parse(text);
 }
 
-// крутится, пока не попросят остановиться
 void wait_for_stop(const std::stop_token& stop) {
     while (!stop.stop_requested()) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -58,7 +57,7 @@ public:
     int calls = 0;
 };
 
-}  // namespace
+}
 
 TEST(TaskRunnerTest, ContinuationRunsOnlyOnDrainInMainThread) {
     ManualDispatcher dispatcher;
@@ -72,7 +71,7 @@ TEST(TaskRunnerTest, ContinuationRunsOnlyOnDrainInMainThread) {
         return [&] { continuation_thread = std::this_thread::get_id(); };
     });
     ASSERT_TRUE(dispatcher.wait_for_task());
-    EXPECT_EQ(continuation_thread, std::thread::id{});  // до drain ничего
+    EXPECT_EQ(continuation_thread, std::thread::id{});
 
     EXPECT_EQ(dispatcher.drain(), 1U);
     EXPECT_NE(work_thread, main_thread);
@@ -113,7 +112,6 @@ TEST(TaskRunnerTest, DestructorStopsAndWaitsForThreads) {
         started.wait();
     }
     EXPECT_TRUE(finished);
-    // после остановки продолжение не отправляется
     EXPECT_EQ(dispatcher.pending(), 0U);
 }
 
@@ -197,7 +195,7 @@ protected:
     fs::path dir;
 };
 
-}  // namespace
+}
 
 TEST_F(BackgroundLoadTest, DocumentChangesOnlyAfterDrain) {
     const std::string path = write_table("t.sst", "SST 1\nA1\tnew\n");
@@ -207,7 +205,6 @@ TEST_F(BackgroundLoadTest, DocumentChangesOnlyAfterDrain) {
     EXPECT_EQ(raw("A1"), "old");
 
     ASSERT_TRUE(dispatcher.wait_for_task());
-    // загрузка уже закончилась, но главный поток ещё ничего не получил
     EXPECT_EQ(raw("A1"), "old");
 
     dispatcher.drain();
@@ -242,7 +239,6 @@ TEST_F(BackgroundLoadTest, KeysWorkWhileLoading) {
         release.wait();
         return [](Session& target) { target.set_status("готово"); };
     });
-    // пока фон ждёт, интерфейс работает
     input_a1("7");
     EXPECT_EQ(raw("A1"), "7");
     EXPECT_TRUE(session->busy());
@@ -285,7 +281,6 @@ TEST_F(BackgroundLoadTest, DestroyingSessionWithRunningTask) {
         return [](Session& target) { target.set_status("не должно выполниться"); };
     });
     started.wait();
-    // деструктор попросит поток остановиться и дождётся его
     session.reset();
     EXPECT_TRUE(stopped);
     EXPECT_EQ(dispatcher.drain(), 0U);
@@ -299,10 +294,8 @@ TEST_F(BackgroundLoadTest, ContinuationAfterSessionIsGoneDoesNothing) {
             target.set_status("сеанс уже удалён");
         };
     });
-    // продолжение уже в очереди, а сеанса не станет раньше, чем его выполнят
     ASSERT_TRUE(dispatcher.wait_for_task());
     session.reset();
-    // под ASan видно, что к удалённому сеансу никто не обратился
     EXPECT_EQ(dispatcher.drain(), 1U);
     EXPECT_FALSE(ran);
 }

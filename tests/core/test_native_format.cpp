@@ -53,7 +53,6 @@ protected:
         format.load(in, sheet);
     }
 
-    // номер строки из ошибки, или 0, если ошибки не было
     std::size_t error_line(std::string_view text) {
         Spreadsheet sheet{functions, value_parsers};
         try {
@@ -73,7 +72,7 @@ protected:
     NativeFormat format;
 };
 
-}  // namespace
+}
 
 TEST_F(NativeFormatTest, SavesInRowOrder) {
     Spreadsheet sheet{functions, value_parsers};
@@ -160,21 +159,20 @@ TEST_F(NativeFormatTest, BrokenEscapeFile) {
         load_file("broken_escape.sst", sheet);
         FAIL() << "ждали FileFormatError";
     } catch (const FileFormatError& error) {
-        // пустая строка 3 пропускается, но в нумерации участвует
         EXPECT_EQ(error.line(), 4U);
     }
 }
 
 TEST_F(NativeFormatTest, BrokenFilesReportTheirLine) {
     EXPECT_EQ(error_line(""), 1U);
-    EXPECT_EQ(error_line("SST 99\n"), 1U);  // версия из будущего
+    EXPECT_EQ(error_line("SST 99\n"), 1U);
     EXPECT_EQ(error_line("SST 3\n"), 1U);
     EXPECT_EQ(error_line("sst 1\n"), 1U);
-    EXPECT_EQ(error_line("SST 1\nA1 42\n"), 2U);           // пробел вместо таба
-    EXPECT_EQ(error_line("SST 1\nA1\t1\nA0\t2\n"), 3U);    // кривой адрес
-    EXPECT_EQ(error_line("SST 1\nA1\t1\nAAA1\t2\n"), 3U);  // вне листа
-    EXPECT_EQ(error_line("SST 1\nA1\t=1+\n"), 2U);         // битая формула
-    EXPECT_EQ(error_line("SST 1\nA1\tend\\\n"), 2U);       // \ в самом конце
+    EXPECT_EQ(error_line("SST 1\nA1 42\n"), 2U);
+    EXPECT_EQ(error_line("SST 1\nA1\t1\nA0\t2\n"), 3U);
+    EXPECT_EQ(error_line("SST 1\nA1\t1\nAAA1\t2\n"), 3U);
+    EXPECT_EQ(error_line("SST 1\nA1\t=1+\n"), 2U);
+    EXPECT_EQ(error_line("SST 1\nA1\tend\\\n"), 2U);
 }
 
 TEST_F(NativeFormatTest, WindowsLineEndingsAndEmptyLinesAreFine) {
@@ -185,7 +183,6 @@ TEST_F(NativeFormatTest, WindowsLineEndingsAndEmptyLinesAreFine) {
 }
 
 TEST_F(NativeFormatTest, FormulaOnUnknownFunctionLoads) {
-    // неизвестная функция это не ошибка файла, а #NAME? в ячейке
     Spreadsheet sheet{functions, value_parsers};
     load("SST 1\nA1\t=NOPE(1)\n", sheet);
     EXPECT_EQ(shown(sheet, "A1"), "#NAME?");
@@ -217,7 +214,6 @@ TEST_F(NativeFormatTest, RoundTripKeepsStylesAndWidths) {
     original.set_input(at("A2"), "=A1*2");
     original.set_style(at("A1"), {.format = "percent:1", .align = Align::Left});
     original.set_style(at("A2"), {.format = "fixed:3", .align = std::nullopt});
-    // стиль пустой ячейки тоже должен сохраниться
     original.set_style(at("D7"), {.format = "", .align = Align::Right});
     original.set_column_width(0, 20);
     original.set_column_width(3, 3);
@@ -231,7 +227,6 @@ TEST_F(NativeFormatTest, RoundTripKeepsStylesAndWidths) {
     EXPECT_EQ(loaded.style(at("B1")), CellStyle{});
     EXPECT_EQ(loaded.column_widths(), original.column_widths());
     EXPECT_EQ(loaded.raw(at("A2")), "=A1*2");
-    // стиль пустой ячейки не делает её заполненной
     EXPECT_EQ(loaded.raw(at("D7")), "");
     EXPECT_EQ(loaded.used_range(), original.used_range());
     EXPECT_EQ(save(loaded), save(original));
@@ -249,14 +244,12 @@ TEST_F(NativeFormatTest, LoadsStyledFile) {
     EXPECT_EQ(sheet.column_widths().get(2), ss::core::default_column_width);
 }
 
-// файлы, сохранённые до появления оформления, открываются как раньше
 TEST_F(NativeFormatTest, OldVersionIsStillRead) {
     Spreadsheet sheet{functions, value_parsers};
     load("SST 1\nA1\t42\nA2\t=A1*2\n", sheet);
     EXPECT_EQ(shown(sheet, "A2"), "84");
     EXPECT_EQ(sheet.style(at("A1")), CellStyle{});
     EXPECT_TRUE(sheet.column_widths().custom().empty());
-    // а сохраняется уже в новой версии
     EXPECT_EQ(save(sheet), "SST 2\nA1\t42\nA2\t=A1*2\n");
 }
 
@@ -265,7 +258,6 @@ TEST_F(NativeFormatTest, OldVersionHasNoStyleLines) {
     EXPECT_EQ(error_line("SST 1\n!width\tA\t15\n"), 2U);
 }
 
-// формат мог записать кто-то с другим набором форматов: не проверяем и не теряем
 TEST_F(NativeFormatTest, UnknownNumberFormatIsKept) {
     Spreadsheet sheet{functions, value_parsers};
     load("SST 2\nA1\t0.5\n!style\tA1\tmoney:2\tauto\n", sheet);
@@ -282,26 +274,26 @@ TEST_F(NativeFormatTest, StyleLinesMayComeBeforeCells) {
 }
 
 TEST_F(NativeFormatTest, BrokenStyleLinesReportTheirLine) {
-    EXPECT_EQ(error_line("SST 2\nA1\t1\n!style\tA1\tfixed:2\n"), 3U);         // нет выравнивания
-    EXPECT_EQ(error_line("SST 2\n!style\tA1\tfixed:2\tright\textra\n"), 2U);  // лишнее поле
-    EXPECT_EQ(error_line("SST 2\n!style\tA0\tfixed:2\tright\n"), 2U);         // кривой адрес
-    EXPECT_EQ(error_line("SST 2\n!style\tAAA1\tfixed:2\tright\n"), 2U);       // вне листа
-    EXPECT_EQ(error_line("SST 2\n!style\tA1\tfixed:2\tmiddle\n"), 2U);  // такого выравнивания нет
-    EXPECT_EQ(error_line("SST 2\n!style\tA1\tfixed\\x\tright\n"), 2U);  // битый escape
-    EXPECT_EQ(error_line("SST 2\n!style A1 fixed:2 right\n"), 2U);      // пробелы вместо табов
-    EXPECT_EQ(error_line("SST 2\n\n!color\tA1\tred\n"), 3U);            // неизвестная строка
+    EXPECT_EQ(error_line("SST 2\nA1\t1\n!style\tA1\tfixed:2\n"), 3U);
+    EXPECT_EQ(error_line("SST 2\n!style\tA1\tfixed:2\tright\textra\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!style\tA0\tfixed:2\tright\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!style\tAAA1\tfixed:2\tright\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!style\tA1\tfixed:2\tmiddle\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!style\tA1\tfixed\\x\tright\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!style A1 fixed:2 right\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n\n!color\tA1\tred\n"), 3U);
 }
 
 TEST_F(NativeFormatTest, BrokenWidthLinesReportTheirLine) {
-    EXPECT_EQ(error_line("SST 2\n!width\tB\n"), 2U);         // нет ширины
-    EXPECT_EQ(error_line("SST 2\n!width\tB\t15\t3\n"), 2U);  // лишнее поле
-    EXPECT_EQ(error_line("SST 2\n!width\tB\twide\n"), 2U);   // не число
+    EXPECT_EQ(error_line("SST 2\n!width\tB\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!width\tB\t15\t3\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!width\tB\twide\n"), 2U);
     EXPECT_EQ(error_line("SST 2\n!width\tB\t15.5\n"), 2U);
-    EXPECT_EQ(error_line("SST 2\n!width\tB\t2\n"), 2U);     // меньше минимума
-    EXPECT_EQ(error_line("SST 2\n!width\tB\t61\n"), 2U);    // больше максимума
-    EXPECT_EQ(error_line("SST 2\n!width\tB1\t15\n"), 2U);   // адрес вместо столбца
-    EXPECT_EQ(error_line("SST 2\n!width\t\t15\n"), 2U);     // пустое имя столбца
-    EXPECT_EQ(error_line("SST 2\n!width\tAAA\t15\n"), 2U);  // столбец вне листа
+    EXPECT_EQ(error_line("SST 2\n!width\tB\t2\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!width\tB\t61\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!width\tB1\t15\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!width\t\t15\n"), 2U);
+    EXPECT_EQ(error_line("SST 2\n!width\tAAA\t15\n"), 2U);
     EXPECT_EQ(error_line("SST 2\nA1\t1\n!width\tB\t15\n"), 0U);
 }
 

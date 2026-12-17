@@ -34,7 +34,6 @@ protected:
         return translate_formula(raw, functions, d_row, d_col);
     }
 
-    // номера строк и столбцов тут с нуля, как в CellAddress
     std::string rows(std::string_view raw, Kind kind, int at, int count = 1) {
         return rewrite_formula(
             raw, functions,
@@ -48,7 +47,7 @@ protected:
     }
 };
 
-}  // namespace
+}
 
 TEST_F(RefShifterTest, CopyMovesRelativeRef) {
     EXPECT_EQ(copied("=A1", 1, 1), "=B2");
@@ -249,11 +248,9 @@ TEST_F(RefShifterTest, ShiftIfChangedTellsWhenNothingMoved) {
     EXPECT_EQ(FormulaPrinter::print(*shifted), "=A2+1");
     EXPECT_EQ(RefShifter::shift_if_changed(*without_refs, down), nullptr);
     EXPECT_EQ(RefShifter::shift_if_changed(*absolute, down), nullptr);
-    // обычный shift копию возвращает всегда
     EXPECT_EQ(FormulaPrinter::print(*RefShifter::shift(*absolute, down)), "=$A$1*2");
 }
 
-// ссылка глубоко в дереве тоже считается
 TEST_F(RefShifterTest, ShiftIfChangedSeesNestedReferences) {
     const StructureMapping insert({.kind = Kind::Insert, .axis = Axis::Row, .at = 0, .count = 1});
     const auto nested = Parser::parse("=IF(1, -(2+SUM(3, B5:B6)), 0)", functions);

@@ -14,12 +14,21 @@ namespace {
 
 class Evaluator : public ss::test::FormulaTest {};
 
-}  // namespace
+}
 
 TEST_F(Evaluator, ComputesLiterals) {
     EXPECT_EQ(number("=12"), 12);
     EXPECT_EQ(eval(R"(="abc")"), "abc");
-    EXPECT_EQ(number(R"(="12")"), std::nullopt);  // строка, а не число
+    EXPECT_EQ(number(R"(="12")"), std::nullopt);
+}
+
+TEST_F(Evaluator, ConcatenatesStrings) {
+    EXPECT_EQ(eval("=ыафываф+фывафыа"), "ыафываффывафыа");
+    EXPECT_EQ(eval(R"(=Hello + ", " + мир + "!")"), "Hello, мир!");
+    EXPECT_EQ(eval(R"(="12"+"34")"), "1234");
+    sheet.set("A1", make_string("Ёж"));
+    sheet.set("B1", make_string("ик"));
+    EXPECT_EQ(eval("=A1+B1"), "Ёжик");
 }
 
 TEST_F(Evaluator, ComputesArithmetic) {
@@ -44,7 +53,6 @@ TEST_F(Evaluator, ReadsCellValues) {
 TEST_F(Evaluator, EmptyCellIsZero) {
     EXPECT_EQ(number("=C5+1"), 1);
     EXPECT_EQ(number("=C5*2"), 0);
-    // сама формула =C5 тоже показывает 0, а не пустоту
     EXPECT_EQ(eval("=C5"), "0");
     EXPECT_EQ(number("=C5"), 0);
 }
@@ -84,7 +92,7 @@ TEST_F(Evaluator, PropagatesErrors) {
 TEST_F(Evaluator, LeftErrorWins) {
     EXPECT_EQ(eval("=1/0+A99999999"), "#DIV/0!");
     EXPECT_EQ(eval("=A99999999+1/0"), "#REF!");
-    EXPECT_EQ(eval(R"(="a"+1/0)"), "#DIV/0!");  // ошибка операнда важнее #VALUE!
+    EXPECT_EQ(eval(R"(="a"+1/0)"), "#DIV/0!");
 }
 
 TEST_F(Evaluator, ComparesNumbers) {

@@ -15,7 +15,6 @@ namespace {
 
 class StructureTest : public ss::test::SessionTest {
 protected:
-    // столбец A с числами 1..count и суммой под ними
     void fill_column(int count) {
         for (int row = 1; row <= count; ++row) {
             input("A" + std::to_string(row), std::to_string(row));
@@ -24,7 +23,7 @@ protected:
     }
 };
 
-}  // namespace
+}
 
 TEST_F(StructureTest, F5InsertsRowAboveCursor) {
     fill_column(3);
@@ -93,7 +92,6 @@ TEST_F(StructureTest, FullNamesWorkToo) {
     EXPECT_EQ(raw("A1"), "x");
 }
 
-// без числа берётся столько строк, сколько выделено
 TEST_F(StructureTest, SelectionGivesCount) {
     fill_column(5);
     go("A2");
@@ -129,7 +127,6 @@ TEST_F(StructureTest, DeletedRowsComeBackOnUndo) {
     EXPECT_EQ(raw("A3"), "=SUM(A1:A2)");
 }
 
-// после удаления в формуле #REF!, а отмена возвращает настоящую ссылку
 TEST_F(StructureTest, UndoRestoresReferenceInsteadOfRefError) {
     input("A1", "=A2+1");
     input("A2", "5");
@@ -147,7 +144,6 @@ TEST_F(StructureTest, InsertPastSheetEdgeIsRejected) {
     press({"f5"});
     EXPECT_TRUE(failed());
     EXPECT_EQ(raw("A65536"), "last");
-    // в историю не попало: отменяется сам ввод
     press({"ctrl+z"});
     EXPECT_EQ(raw("A65536"), "");
 }

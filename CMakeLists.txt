@@ -8,15 +8,15 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(Warnings)
-# подключаем до всех целей, иначе флаги санитайзеров не попадут в gtest
+# Подключаем до создания целей, чтобы санитайзеры проверяли и код зависимостей.
 include(Sanitizers)
 include(CheckLayering)
 
 enable_testing()
 
-add_subdirectory(core)
-add_subdirectory(app)
-add_subdirectory(tui)
+add_subdirectory(ss_core)
+add_subdirectory(ss_app)
+add_subdirectory(ss_tui)
 add_subdirectory(tests)
 
 ss_check_layering(ss_core ss_app)

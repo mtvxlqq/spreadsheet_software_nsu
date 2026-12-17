@@ -38,7 +38,6 @@ using ss::core::ValuePtr;
 
 namespace {
 
-// Функция-пустышка: парсеру важно только, что она нашлась.
 class FakeFunction final : public Function {
 public:
     explicit FakeFunction(std::string name) : name_(std::move(name)) {}
@@ -47,7 +46,7 @@ public:
         return name_;
     }
 
-    ValuePtr call(std::span<const Expr* const> /*args*/, EvalContext& /*context*/) const override {
+    ValuePtr call(std::span<const Expr* const>  , EvalContext&  ) const override {
         return ss::core::empty_value();
     }
 
@@ -55,8 +54,6 @@ private:
     std::string name_;
 };
 
-// Знает только SUM, MAX, IF и PI. Парсеру этого хватает, настоящий реестр
-// ему не нужен.
 class FakeFunctions final : public FunctionProvider {
 public:
     std::shared_ptr<const Function> create(std::string_view name) const override {
@@ -68,8 +65,6 @@ public:
     }
 };
 
-// Печатает дерево, беря в скобки каждую операцию, чтобы в тестах была видна
-// его форма: =1-2-3 даёт ((1-2)-3).
 class ShapePrinter final : public ss::core::ExprVisitor {
 public:
     static std::string print(const Expr& expr) {
@@ -86,7 +81,7 @@ public:
         text_ = "\"" + node.text() + "\"";
     }
 
-    void visit(const ss::core::ErrorLit& /*node*/) override {
+    void visit(const ss::core::ErrorLit&  ) override {
         text_ = "#REF!";
     }
 
@@ -157,20 +152,18 @@ std::string shape(std::string_view formula) {
     return ShapePrinter::print(*parse(formula));
 }
 
-// корень дерева должен оказаться вызовом функции
 const FunctionCallExpr& as_call(const ExprPtr& expr) {
-    // Посетитель вместо dynamic_cast, как и в основном коде.
     class CallFinder final : public ss::core::ExprVisitor {
     public:
         const FunctionCallExpr* found = nullptr;
-        void visit(const NumberLit& /*node*/) override {}
-        void visit(const StringLit& /*node*/) override {}
+        void visit(const NumberLit&  ) override {}
+        void visit(const StringLit&  ) override {}
 
-        void visit(const ss::core::ErrorLit& /*node*/) override {}
-        void visit(const RefExpr& /*node*/) override {}
-        void visit(const RangeExpr& /*node*/) override {}
-        void visit(const UnaryExpr& /*node*/) override {}
-        void visit(const BinaryExpr& /*node*/) override {}
+        void visit(const ss::core::ErrorLit&  ) override {}
+        void visit(const RefExpr&  ) override {}
+        void visit(const RangeExpr&  ) override {}
+        void visit(const UnaryExpr&  ) override {}
+        void visit(const BinaryExpr&  ) override {}
         void visit(const FunctionCallExpr& node) override {
             found = &node;
         }
@@ -192,7 +185,7 @@ void expect_error_at(std::string_view formula, std::size_t position) {
     }
 }
 
-}  // namespace
+}
 
 TEST(Parser, ReadsLiterals) {
     EXPECT_EQ(shape("=12"), "12");
@@ -247,7 +240,6 @@ TEST(Parser, ReadsComparisons) {
 TEST(Parser, ReadsRanges) {
     EXPECT_EQ(shape("=SUM(A1:B3)"), "SUM(A1:B3)");
     EXPECT_EQ(shape("=SUM(b3:$a$1)"), "SUM(B3:$A$1)");
-    // разбирается, а #VALUE! будет уже при вычислении
     EXPECT_EQ(shape("=A1:B2"), "A1:B2");
 }
 
@@ -264,7 +256,7 @@ TEST(Parser, ReadsFunctionCalls) {
 TEST(Parser, FindsFunctionIgnoringCase) {
     const ExprPtr expr = parse("=sum(1)");
     const FunctionCallExpr& node = as_call(expr);
-    EXPECT_EQ(node.name(), "sum");  // имя остаётся как написано
+    EXPECT_EQ(node.name(), "sum");
     ASSERT_NE(node.function(), nullptr);
     EXPECT_EQ(node.function()->name(), "SUM");
 }
@@ -278,8 +270,6 @@ TEST(Parser, UnknownFunctionIsNotSyntaxError) {
 }
 
 TEST(Parser, ReferenceOutsideSheetIsNotSyntaxError) {
-    // номер строки за листом прижимается к первой строке за ним,
-    // при вычислении это всё равно #REF!
     EXPECT_EQ(shape("=A99999999"), "A65537");
 }
 
@@ -295,7 +285,7 @@ TEST(Parser, ReportsErrorPosition) {
     expect_error_at("", 0);
     expect_error_at("=", 1);
     expect_error_at("=)", 1);
-    expect_error_at("=ABC", 4);
+    expect_error_at("=ABC DEF", 5);
     expect_error_at("=SUM(1 2)", 7);
     expect_error_at("=1<2<3", 4);
     expect_error_at("=1+*2", 3);
@@ -326,8 +316,6 @@ TEST(Parser, LimitsLength) {
     EXPECT_THROW(parse(formula), ParseError);
 }
 
-// Напечатанная формула разбирается в то же дерево: печать и разбор
-// согласованы.
 TEST(Parser, PrintedFormulaParsesBack) {
     const char* formulas[] = {
         "=1",
@@ -347,6 +335,7 @@ TEST(Parser, PrintedFormulaParsesBack) {
         "=1e-7*1e20",
         R"(="a""b")",
         R"(="")",
+        "=Привет+world",
         "=a1",
         "=$A$1+A$2+$a3",
         "=SUM(A1:B3)",

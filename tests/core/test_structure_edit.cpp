@@ -47,7 +47,6 @@ protected:
         sheet.set_input(at(address), raw);
     }
 
-    // номера строк и столбцов тут как на экране, с единицы
     DocumentEdit change(Kind kind, Axis axis, int number, int count = 1) {
         DocumentEdit edit = ss::core::plan_structure_edit(
             sheet, functions, {.kind = kind, .axis = axis, .at = number - 1, .count = count});
@@ -84,7 +83,7 @@ protected:
     Spreadsheet sheet{functions, value_parsers};
 };
 
-}  // namespace
+}
 
 TEST_F(StructureEditTest, InsertRowInTheMiddleMovesCellsDown) {
     set("A1", "one");
@@ -114,7 +113,6 @@ TEST_F(StructureEditTest, InsertRowBelowEverythingChangesNothing) {
     EXPECT_EQ(raw("A2"), "=A1");
 }
 
-// формулы меняются во всём листе, а не только в сдвинутых ячейках
 TEST_F(StructureEditTest, InsertRowRewritesFormulasAboveIt) {
     set("A1", "=A10+1");
     set("B1", "=SUM(A5:A10)");
@@ -127,7 +125,6 @@ TEST_F(StructureEditTest, InsertRowRewritesFormulasAboveIt) {
     EXPECT_EQ(shown("B1"), "7");
 }
 
-// $ важен только при копировании, вставка строки двигает и такие ссылки
 TEST_F(StructureEditTest, AbsoluteReferencesMoveToo) {
     set("A5", "3");
     set("B1", "=$A$5+A$5+$A5");
@@ -144,7 +141,6 @@ TEST_F(StructureEditTest, InsertInsideRangeStretchesIt) {
     insert_rows(2);
     EXPECT_EQ(raw("B1"), "=SUM(A1:A4)");
     EXPECT_EQ(shown("B1"), "6");
-    // в новую строку можно писать, и сумма её учтёт
     set("A2", "10");
     EXPECT_EQ(shown("B1"), "16");
 }
@@ -175,7 +171,6 @@ TEST_F(StructureEditTest, DeleteFirstAndLastRows) {
     set("A65536", "last");
     delete_rows(65536);
     EXPECT_EQ(raw("A65536"), "");
-    // лишнее количество за краем листа просто обрезается
     EXPECT_NO_THROW(delete_rows(65530, 100));
 }
 
@@ -212,7 +207,6 @@ TEST_F(StructureEditTest, DeletingEdgeOfRangeShrinksIt) {
     EXPECT_EQ(raw("C1"), "=SUM(#REF!)");
 }
 
-// #REF! остаётся в формуле текстом и переживает сохранение и открытие
 TEST_F(StructureEditTest, RefErrorIsSavedToFile) {
     set("A1", "=A2+1");
     set("A2", "5");
@@ -278,7 +272,6 @@ TEST_F(StructureEditTest, CycleSurvivesInsertAndDelete) {
     EXPECT_EQ(raw("A3"), "=A2");
     EXPECT_EQ(shown("A2"), "#CYCLE!");
     EXPECT_EQ(shown("B2"), "#CYCLE!");
-    // удалили одну из ячеек цикла: цикла больше нет, осталась ссылка в никуда
     delete_rows(3);
     EXPECT_EQ(raw("A2"), "=#REF!");
     EXPECT_EQ(shown("A2"), "#REF!");
@@ -317,7 +310,6 @@ TEST_F(StructureEditTest, StylesMoveWithCells) {
     const CellStyle centered{.format = "", .align = Align::Center};
     set("A2", "1.5");
     sheet.set_style(at("A2"), money);
-    // стиль пустой ячейки тоже переезжает
     sheet.set_style(at("C4"), centered);
 
     insert_rows(2);
@@ -361,7 +353,6 @@ TEST_F(StructureEditTest, RowsDoNotTouchColumnWidths) {
     EXPECT_EQ(sheet.column_widths().get(1), 20);
 }
 
-// заполненная ячейка ушла бы за край листа: ничего не меняем
 TEST_F(StructureEditTest, InsertThatPushesCellOffSheetIsRejected) {
     set("A65536", "last");
     set("A1", "=A65536");
@@ -372,7 +363,6 @@ TEST_F(StructureEditTest, InsertThatPushesCellOffSheetIsRejected) {
     set("ZZ1", "edge");
     EXPECT_THROW(insert_cols(1), ss::core::LimitError);
     EXPECT_EQ(raw("ZZ1"), "edge");
-    // перед самой последней строкой тоже нельзя, она занята
     EXPECT_THROW(insert_rows(65536), ss::core::LimitError);
     EXPECT_EQ(raw("A65536"), "last");
 }
@@ -406,7 +396,6 @@ TEST_F(StructureEditTest, BadPositionAndCountAreRejected) {
     }
 }
 
-// планирование таблицу не меняет
 TEST_F(StructureEditTest, PlanDoesNotTouchSheet) {
     set("A1", "=A2");
     set("A2", "1");
@@ -417,13 +406,10 @@ TEST_F(StructureEditTest, PlanDoesNotTouchSheet) {
     EXPECT_EQ(raw("A2"), "1");
 }
 
-// большой лист: вставка строки в начало двигает все 50 000 ячеек
 TEST_F(StructureEditTest, BigSheetIsHandledQuickly) {
     constexpr int rows = 5000;
     constexpr int cols = 10;
     for (int row = 0; row < rows; ++row) {
-        // в каждой строке свои числа, иначе после сдвига ячейки совпали бы
-        // с соседями и менять было бы почти нечего
         const std::string step = std::to_string(row + 1);
         sheet.set_input({.row = row, .col = 0}, step);
         for (int col = 1; col < cols; ++col) {
@@ -443,6 +429,5 @@ TEST_F(StructureEditTest, BigSheetIsHandledQuickly) {
     sheet.apply(inserted.inverse());
     EXPECT_EQ(raw("J5000"), "=I5000+5000");
     EXPECT_EQ(shown("J5000"), "50000");
-    // запас большой: под санитайзером всё идёт раз в двадцать медленнее
     EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(60));
 }

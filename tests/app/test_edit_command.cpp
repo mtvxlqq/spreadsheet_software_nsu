@@ -46,7 +46,6 @@ protected:
     ss::core::Spreadsheet document{functions, value_parsers};
 };
 
-// ничего не делает, нужно только для проверки реестра
 class DummyAction final : public ss::app::Action {
 public:
     explicit DummyAction(std::string name) : name_(std::move(name)) {}
@@ -59,8 +58,8 @@ public:
         return "dummy";
     }
 
-    void execute(ss::app::Session& /*session*/,
-                 std::span<const std::string> /*args*/) const override {}
+    void execute(ss::app::Session&  ,
+                 std::span<const std::string>  ) const override {}
 
 private:
     std::string name_;
@@ -70,7 +69,7 @@ ss::app::ActionRegistry::Factory dummy(const std::string& name) {
     return [name] { return std::make_unique<DummyAction>(name); };
 }
 
-}  // namespace
+}
 
 TEST_F(DocumentTest, SetCellCommandAppliesAndReverts) {
     document.set_input(at("A1"), "old");
@@ -106,7 +105,6 @@ TEST_F(DocumentTest, PresenterAlignsNumbersRight) {
     EXPECT_EQ(present("A3").align, Align::Left);
     EXPECT_EQ(present("A4").align, Align::Right);
     EXPECT_EQ(present("Z9").align, Align::Left);
-    // решётками при нехватке места рисуются только числа
     EXPECT_TRUE(present("A1").is_number);
     EXPECT_FALSE(present("A2").is_number);
     EXPECT_FALSE(present("A3").is_number);
@@ -137,12 +135,10 @@ TEST_F(DocumentTest, PresenterUsesStyleOfCell) {
 
     EXPECT_EQ(present("A1").text, "33.3%");
     EXPECT_EQ(present("A1").align, Align::Center);
-    // формат чисел на текст не действует, а выравнивание действует
     EXPECT_EQ(present("A2").text, "text");
     EXPECT_EQ(present("A2").align, Align::Center);
 }
 
-// файл мог сохранить кто-то с другим набором форматов
 TEST_F(DocumentTest, PresenterShowsUnknownFormatAsGeneral) {
     document.set_input(at("A1"), "0.5");
     ss::core::CellContent after = document.content(at("A1"));

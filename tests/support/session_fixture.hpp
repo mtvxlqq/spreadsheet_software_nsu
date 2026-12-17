@@ -29,8 +29,6 @@ inline core::CellAddress at(std::string_view text) {
     return core::CellAddress::parse(text);
 }
 
-// Сеанс со всеми настоящими реестрами, как в main. Тест нажимает клавиши
-// и набирает команды так же, как это делал бы пользователь.
 class SessionTest : public ::testing::Test {
 protected:
     SessionTest() {
@@ -48,7 +46,6 @@ protected:
         }
     }
 
-    // по клавише на символ, русские буквы тоже можно
     void type(std::string_view text) {
         std::size_t i = 0;
         while (i < text.size()) {
@@ -58,9 +55,7 @@ protected:
         }
     }
 
-    // как будто пользователь набрал ":line" и enter
     void command(std::string_view line) {
-        // после неудачной команды строка остаётся открытой, закрываем её
         if (session.mode_name() == "command") {
             session.handle_key("esc");
         }
@@ -69,10 +64,8 @@ protected:
         session.handle_key("enter");
     }
 
-    // записать raw в ячейку через правку, курсор после этого на строку ниже
     void input(std::string_view address, std::string_view raw) {
         session.set_cursor(at(address));
-        // enter, а не первый символ: "k" из "keep" это move-up
         session.handle_key("enter");
         session.edit_line().clear();
         type(raw);
@@ -87,7 +80,6 @@ protected:
         return session.document().raw(at(address));
     }
 
-    // значение ячейки без оформления
     std::string shown(std::string_view address) const {
         return session.document().value(at(address))->to_text();
     }
@@ -106,4 +98,4 @@ protected:
                          app::Keymap::defaults(), dispatcher};
 };
 
-}  // namespace ss::test
+}
